@@ -1,9 +1,35 @@
-# SSH remote support on the local network
+# SSH remote support
 
 The system update installs OpenSSH and sets up a separate service
 `saar-sshd.service` on port **2222**. Login is as `wartung` with the private key
 that belongs to the public key in `system/ssh/support_ed25519.pub`. Password
 login and root login are disabled.
+
+## Help over the internet (Tailscale)
+
+For help from anywhere, the club opens *Settings → Remote support* and presses
+**Request help** (maintenance password). KaderOS starts Tailscale and shows a
+login link and a QR code. The club sends the link to its maintainer. The
+maintainer opens it and signs in with their own Tailscale account; the computer
+then joins the maintainer's tailnet as `kaderos-<club-name>`. No key or secret is
+stored in the repository or on the computer before that.
+
+While paired, SSH on port 2222 also accepts the tailnet range `100.64.0.0/10`,
+still only with the support key:
+
+```sh
+ssh -p 2222 wartung@kaderos-club-name      # with MagicDNS, or the 100.x address
+sudo kaderos update                         # no club password needed over SSH
+```
+
+**Stop help** logs out, stops Tailscale and removes the range again. Updates
+keep a pairing (`/etc/saar-fighters/remote/tailscale-paired`) and stop
+Tailscale everywhere else. Tip for maintainers: in the Tailscale admin console,
+disable key expiry for club computers, or they drop out after 180 days.
+
+**Screen help** opens RustDesk (Flathub `com.rustdesk.RustDesk`). The club
+tells the maintainer the ID and one-time password shown there; on Wayland the
+club confirms the screen sharing prompt.
 
 ## On an installed club laptop
 

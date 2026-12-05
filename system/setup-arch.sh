@@ -52,7 +52,7 @@ revision=$(git -C "$source_dir" rev-parse HEAD)
 packages=(plasma-desktop kscreen powerdevil power-profiles-daemon systemsettings plasma-nm plasma-pa bluedevil breeze-gtk sddm xorg-server
     mesa pyside6 python-dbus-next qt6-svg qt6-tools qt6-translations upower libpulse
     networkmanager bluez bluez-utils pipewire pipewire-pulse wireplumber rtkit kwallet
-    dolphin konsole flatpak vlc vlc-plugins-all noto-fonts
+    dolphin konsole flatpak vlc vlc-plugins-all noto-fonts tailscale qrencode
     noto-fonts-emoji ttf-dejavu polkit-kde-agent sudo xdg-utils)
 pacman -S --needed --noconfirm "${packages[@]}"
 backup=/var/lib/saar-setup-backups/$(date +%Y%m%d-%H%M%S)
@@ -97,7 +97,7 @@ fi
 bash /opt/saar-fighters/system/install.sh --existing-arch
 printf 'KEYMAP=de-latin1\n' > /etc/vconsole.conf
 ln -sfn /usr/share/zoneinfo/Europe/Berlin /etc/localtime
-flatpak install --system --noninteractive flathub com.spotify.Client com.brave.Browser
+flatpak install --system --noninteractive flathub com.spotify.Client com.brave.Browser com.rustdesk.RustDesk
 # Only change next-boot activation. Do not terminate the current desktop/network.
 old_display=$(readlink -f /etc/systemd/system/display-manager.service || true)
 if [[ -n $old_display && ${old_display##*/} != sddm.service ]]; then

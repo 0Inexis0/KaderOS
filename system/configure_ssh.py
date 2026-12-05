@@ -5,6 +5,7 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ except Exception:  # noqa: BLE001 - messages must never stop maintenance
         return text.format(*values) if values else text
 
 SERVICE = "saar-sshd.service"
+TAILSCALE_PAIRED = "etc/saar-fighters/remote/tailscale-paired"
 NETWORKS = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 # Remote maintenance with the support key needs no club password for these
 # fixed commands. sudo matches the arguments exactly.
@@ -58,6 +60,16 @@ def local_addresses(data):
     return sorted(addresses)
 
 
+def sshd_config(root, source):
+    text = (source / "ssh/sshd_config").read_text(encoding="utf-8")
+    if (root / TAILSCALE_PAIRED).exists():
+        # Remote help over the internet: also the maintainer's tailnet, still key-only.
+        text, count = re.subn(r"(?m)^(AllowUsers .*)$", r"\1 wartung@100.64.0.0/10", text)
+        if count != 1:
+            raise RuntimeError(tr("Unexpected SSH configuration"))
+    return text.encode()
+
+
 def configure(root=Path("/"), command=run):
     if (root / "etc/saar-live").exists():
         print(tr("SSH remote support stays off in the live system."), flush=True)
@@ -86,7 +98,7 @@ def configure(root=Path("/"), command=run):
     host_key.chmod(0o600)
     contents = {
         directory / "authorized_keys": (key.encode(), 0o644),
-        directory / "sshd_config": ((source / "ssh/sshd_config").read_bytes(), 0o644),
+        directory / "sshd_config": (sshd_config(root, source), 0o644),
         root / "etc/systemd/system" / SERVICE: ((source / "ssh" / SERVICE).read_bytes(), 0o644),
         root / "usr/local/libexec/saar-diagnose-firefox": ((source / "diagnose_firefox.py").read_bytes(), 0o755),
         root / "etc/sudoers.d/60-saar-firefox-diagnose": (SUDOERS.encode(), 0o440),

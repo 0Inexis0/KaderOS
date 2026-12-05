@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 """Maintenance pages and a standalone rescue window, independent of Home."""
 import json
+import re
+import subprocess
 import sys
 from notifications import NoticeLabel
 from PySide6.QtCore import QProcess, Qt, QTimer, QRectF
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QMessageBox,
                               QPlainTextEdit, QPushButton, QTabWidget, QVBoxLayout, QCheckBox)
 from i18n import tr
 
 HELPER = "/usr/local/libexec/saar-maintenance"
+RUSTDESK = ["flatpak", "run", "com.rustdesk.RustDesk"]
+PAIRING_URL = re.compile(r"https://login\.tailscale\.com/a/[A-Za-z0-9]+")
+
+
+def qr_code(text):
+    """A QR code image of the pairing link, or None if qrencode is missing."""
+    try:
+        result = subprocess.run(["qrencode", "-t", "PNG", "-s", "6", "-m", "2", "-o", "-", text],
+                                capture_output=True, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    image = QPixmap()
+    return image if result.returncode == 0 and image.loadFromData(result.stdout, "PNG") else None
 
 
 class RemoteToggle(QCheckBox):
@@ -91,6 +106,10 @@ class MaintenancePage(QDialog):
             row.addWidget(self.action, 1)
         row.addWidget(self.reload)
         body.addLayout(row)
+        self.internet = None
+        self.pairing_url = ""
+        if section == "remote":
+            self.build_internet(body)
         self.message = NoticeLabel()
         body.addWidget(self.message)
         self.output = QPlainTextEdit()
@@ -122,11 +141,80 @@ class MaintenancePage(QDialog):
         self.timer.start()
         self.refresh()
 
+    def build_internet(self, body):
+        """Help over the internet (Tailscale) and screen help (RustDesk)."""
+        body.addWidget(text_label(tr("Help over the internet"), 20))
+        body.addWidget(text_label(tr("Your maintainer can help from anywhere. Press the button, send the link "
+                                     "or QR code to your maintainer and wait until they have accepted it.")))
+        row = QHBoxLayout()
+        self.internet = text_label(tr("Off"), 16)
+        row.addWidget(self.internet, 1)
+        self.internet_action = QPushButton(tr("Request help"))
+        self.internet_action.setAutoDefault(False)
+        self.internet_action.setEnabled(False)
+        self.internet_action.clicked.connect(self.begin_internet)
+        row.addWidget(self.internet_action)
+        self.screen_help = QPushButton(tr("Screen help"))
+        self.screen_help.setAutoDefault(False)
+        self.screen_help.setToolTip(tr("Opens RustDesk. Tell your maintainer the ID and password shown there."))
+        self.screen_help.clicked.connect(self.start_screen_help)
+        row.addWidget(self.screen_help)
+        body.addLayout(row)
+        self.link = text_label("")
+        self.link.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        body.addWidget(self.link)
+        self.qr = QLabel()
+        self.qr.setAccessibleName(tr("QR code of the link for your maintainer"))
+        self.qr.hide()
+        body.addWidget(self.qr, 0, Qt.AlignmentFlag.AlignLeft)
+
+    def show_internet(self, data):
+        internet = data.get("internet", {})
+        state = internet.get("state")
+        self.internet_action.setEnabled(not data.get("live", False) and internet.get("installed", False))
+        self.internet_action.setText(tr("Stop help") if internet.get("paired") else tr("Request help"))
+        url = internet.get("url") or (self.pairing_url if internet.get("paired") and state != "Running" else "")
+        if not internet.get("installed", False):
+            self.internet.setText(tr("Not set up yet. Please run the system update first."))
+        elif not internet.get("paired"):
+            self.internet.setText(tr("Off"))
+        elif state == "Running":
+            addresses = ", ".join(internet.get("addresses", []))
+            self.internet.setText(tr("Connected as {0} ({1})", internet.get("name", ""), addresses))
+        elif url:
+            self.internet.setText(tr("Waiting for your maintainer"))
+        else:
+            self.internet.setText(tr("Starting …"))
+        if url != self.link.text():
+            self.link.setText(url)
+            image = qr_code(url) if url else None
+            self.qr.setVisible(image is not None)
+            if image is not None:
+                self.qr.setPixmap(image)
+
+    def begin_internet(self):
+        paired = self.snapshot.get("internet", {}).get("paired")
+        if paired:
+            answer = QMessageBox.question(self, tr("Stop help over the internet?"),
+                tr("Your maintainer can then no longer connect over the internet. You can request help again at any time."),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Cancel)
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+        self.action_name = "remote-unpair" if paired else "remote-pair"
+        self.begin()
+
+    def start_screen_help(self):
+        if self.preview:
+            self.message.setText(tr("Preview: RustDesk is not started."))
+        elif not QProcess.startDetached(RUSTDESK[0], RUSTDESK[1:]):
+            self.message.setText(tr("RustDesk could not be started. Please run the system update first."))
+
     def refresh(self):
         if self.busy or self.closed or self.reader.state() != QProcess.ProcessState.NotRunning:
             return
         if self.preview:
             self.show_status({"ssh": {"state": "active", "disabled": False, "addresses": ["192.168.1.42"]},
+                              "internet": {"installed": True, "paired": False},
                               "surface": {"current": "a" * 40, "previous": "b" * 40,
                                           "available": True, "backup_id": "c" * 64}, "live": False})
         else:
@@ -167,6 +255,7 @@ class MaintenancePage(QDialog):
             if not ssh.get("installed", True):
                 self.summary.setText(tr("Not set up yet"))
                 self.details.setText(tr("Please run the system update first."))
+            self.show_internet(data)
         else:
             surface = data.get("surface", {})
             short = lambda value: value[:12] if len(value) == 40 else value
@@ -186,15 +275,18 @@ class MaintenancePage(QDialog):
         self.back.setEnabled(not busy)
         self.reload.setEnabled(not busy)
         self.action.setEnabled(not busy)
+        if self.internet is not None:
+            self.internet_action.setEnabled(not busy)
 
     def begin(self):
-        if self.busy or not self.action.isEnabled():
+        internet = self.action_name in ("remote-pair", "remote-unpair")
+        if self.busy or not (internet or self.action.isEnabled()):
             return
         if self.preview:
             self.show_status(self.snapshot)
             self.message.clear()
             return
-        if self.section == "remote":
+        if self.section == "remote" and not internet:
             # Only display the confirmed state, including while authorization is pending.
             self.action.setChecked(self.snapshot.get("ssh", {}).get("state") == "active")
         if self.action_name == "restore":
@@ -213,13 +305,19 @@ class MaintenancePage(QDialog):
         self.worker.start("pkexec", args)
 
     def read_output(self):
-        self.output.appendPlainText(bytes(self.worker.readAllStandardOutput()).decode(errors="replace"))
+        text = bytes(self.worker.readAllStandardOutput()).decode(errors="replace")
+        found = PAIRING_URL.search(text)
+        if found:
+            self.pairing_url = found.group(0)
+        self.output.appendPlainText(text)
 
     def completed(self, code, exit_status):
         self.working(False)
         if code == 0 and exit_status == QProcess.ExitStatus.NormalExit:
             self.message.setText(tr("Desktop restored. Please restart the computer.")
                                  if self.action_name == "restore" else tr("Remote support changed."))
+            if self.action_name == "remote-unpair":
+                self.pairing_url = ""
         elif code in (126, 127):
             self.message.setText(tr("Change not authorized or cancelled."))
         else:
@@ -257,7 +355,7 @@ class MaintenancePage(QDialog):
 class MaintenanceWindow(QDialog):
     def __init__(self, preview=False):
         super().__init__()
-        self.setWindowTitle(tr("Saar-Fighters maintenance"))
+        self.setWindowTitle(tr("KaderOS maintenance"))
         self.resize(760, 540)
         layout = QVBoxLayout(self)
         tabs = QTabWidget()

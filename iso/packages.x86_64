@@ -69,3 +69,5 @@ xdg-utils
 nano
 usbutils
 pciutils
+tailscale
+qrencode

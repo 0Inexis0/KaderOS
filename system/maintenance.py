@@ -2,6 +2,7 @@
 """Fixed maintenance operations. Recovery replaces only the desktop surface."""
 import ast
 import hashlib
+import importlib.util
 import ipaddress
 import json
 import os
@@ -255,6 +256,19 @@ def restore_surface(root=Path("/"), expected=None):
     print(tr("Desktop restored. Please restart the computer. Personal data and system packages were not changed."))
 
 
+def remote_help():
+    """The internet remote help module; loaded by path because this file also
+    runs as /usr/local/libexec/saar-maintenance-admin.py."""
+    for path in (Path(__file__).resolve().parent / "remote_help.py",
+                 Path("/opt/saar-fighters/system/remote_help.py")):
+        if path.is_file():
+            spec = importlib.util.spec_from_file_location("kaderos_remote_help", path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            return module
+    raise RuntimeError(tr("Remote help is not installed yet. Please run the system update first."))
+
+
 def command(args):
     return subprocess.run(args, capture_output=True, text=True, timeout=30,
                           env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
@@ -287,6 +301,10 @@ def status(root=Path("/"), run=command):
                     result["ssh"]["addresses"].append(str(address))
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
+    try:
+        result["internet"] = remote_help().status(root)
+    except Exception:  # noqa: BLE001 - the SSH status must still be shown
+        result["internet"] = {"installed": False, "paired": False}
     return result
 
 
@@ -318,7 +336,7 @@ def set_ssh(enabled, root=Path("/"), run=command):
 def main():
     args = sys.argv[1:]
     if not args or args[0] not in ("status", "install", "restore", "restore-previous", "enable-ssh",
-                                 "disable-ssh", "install-remote"):
+                                 "disable-ssh", "install-remote", "remote-pair", "remote-unpair"):
         raise SystemExit(tr("Maintenance action not allowed"))
     action = args[0]
     if action == "restore":
@@ -344,6 +362,10 @@ def main():
         restore_surface()
     elif action == "install-remote":
         install_remote()
+    elif action == "remote-pair":
+        remote_help().pair()
+    elif action == "remote-unpair":
+        remote_help().unpair()
     else:
         set_ssh(action == "enable-ssh")
 

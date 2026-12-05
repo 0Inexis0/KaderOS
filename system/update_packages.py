@@ -17,7 +17,7 @@ except Exception:  # noqa: BLE001 - messages must never stop maintenance
 
 
 def run_upgrade(extra=()):
-    command = ["pacman", *extra, "-Syu", "--needed", "--noconfirm", "git", "openssh", "kscreen", "powerdevil", "power-profiles-daemon", "systemsettings", "rtkit", "kwallet"]
+    command = ["pacman", *extra, "-Syu", "--needed", "--noconfirm", "git", "openssh", "kscreen", "powerdevil", "power-profiles-daemon", "systemsettings", "rtkit", "kwallet", "tailscale", "qrencode"]
     signature_error = False
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, errors="replace", env={**os.environ, "LC_ALL": "C"}) as process:
