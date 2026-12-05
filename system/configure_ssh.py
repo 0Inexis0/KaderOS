@@ -9,6 +9,14 @@ import subprocess
 import sys
 import tempfile
 
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
+
 SERVICE = "saar-sshd.service"
 NETWORKS = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
 SUDOERS = 'wartung ALL=(root) NOPASSWD: /usr/local/libexec/saar-diagnose-firefox ""\n'
@@ -17,13 +25,13 @@ SUDOERS = 'wartung ALL=(root) NOPASSWD: /usr/local/libexec/saar-diagnose-firefox
 def public_key(text):
     fields = text.strip().split()
     if len(fields) not in (2, 3) or fields[0] != "ssh-ed25519":
-        raise ValueError("Ungültiger SSH-Wartungsschlüssel")
+        raise ValueError(tr("Invalid SSH maintenance key"))
     try:
         blob = base64.b64decode(fields[1], validate=True)
     except ValueError as error:
-        raise ValueError("Ungültiger SSH-Wartungsschlüssel") from error
+        raise ValueError(tr("Invalid SSH maintenance key")) from error
     if len(blob) != 51 or blob[:19] != b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20":
-        raise ValueError("Ungültiger SSH-Wartungsschlüssel")
+        raise ValueError(tr("Invalid SSH maintenance key"))
     return "ssh-ed25519 " + fields[1] + " saar-fighters-support\n"
 
 
@@ -47,14 +55,14 @@ def local_addresses(data):
 
 def configure(root=Path("/"), command=run):
     if (root / "etc/saar-live").exists():
-        print("SSH-Fernwartung bleibt im Live-System ausgeschaltet.", flush=True)
+        print(tr("SSH remote support stays off in the live system."), flush=True)
         return False
     if not (root / "var/lib/saar-base-ready").is_file():
-        raise RuntimeError("Keine eingerichtete Saar-Fighters-Installation")
+        raise RuntimeError(tr("Not a set-up KaderOS installation"))
     directory = root / "etc/saar-fighters/ssh"
     if (directory / "disabled").exists():
         command(["systemctl", "disable", "--now", SERVICE])
-        print("SSH-Fernwartung wurde durch die Administration deaktiviert.", flush=True)
+        print(tr("SSH remote support was disabled by the administrator."), flush=True)
         return False
     command(["id", "wartung"])
     source = root / "opt/saar-fighters/system"
@@ -63,11 +71,11 @@ def configure(root=Path("/"), command=run):
     # sshd drops privileges when checking authorized_keys; all users may read the
     # public key, but only root may replace it. The host private key stays 0600.
     if directory.is_symlink():
-        raise RuntimeError("SSH-Konfiguration darf keine Verknüpfung sein")
+        raise RuntimeError(tr("The SSH configuration must not be a link"))
     directory.chmod(0o755)
     host_key = directory / "host_ed25519"
     if host_key.is_symlink():
-        raise RuntimeError("Ungültiger SSH-Hostschlüssel")
+        raise RuntimeError(tr("Invalid SSH host key"))
     if not host_key.exists():
         command(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(host_key)])
     host_key.chmod(0o600)
@@ -86,7 +94,7 @@ def configure(root=Path("/"), command=run):
         try:
             for index, (target, (content, mode)) in enumerate(contents.items()):
                 if target.is_symlink():
-                    raise RuntimeError(f"Unerwartete Verknüpfung: {target}")
+                    raise RuntimeError(tr("Unexpected link: {0}", target))
                 target.parent.mkdir(parents=True, exist_ok=True)
                 fd, name = tempfile.mkstemp(prefix=".saar-ssh-", dir=target.parent)
                 candidate = Path(name)
@@ -121,21 +129,21 @@ def configure(root=Path("/"), command=run):
     if changed:
         command(["systemctl", "reload", SERVICE])
     command(["systemctl", "is-active", "--quiet", SERVICE])
-    print("SSH-Fernwartung aktiv: nur Wartungsschlüssel, nur lokales IPv4-Netz, Port 2222.", flush=True)
+    print(tr("SSH remote support active: maintenance key only, local IPv4 network only, port 2222."), flush=True)
     try:
         data = json.loads(command(["ip", "-j", "-4", "address", "show", "scope", "global"]).stdout)
         for address in local_addresses(data):
-            print(f"Verbindung: ssh -p 2222 wartung@{address}", flush=True)
+            print(tr("Connection: ssh -p 2222 wartung@{0}", address), flush=True)
         fingerprint = command(["ssh-keygen", "-lf", str(host_key) + ".pub"]).stdout.strip()
-        print("Hostschlüssel: " + fingerprint, flush=True)
+        print(tr("Host key: ") + fingerprint, flush=True)
     except (subprocess.SubprocessError, OSError, ValueError):
-        print("SSH läuft; die lokale Adresse konnte nicht angezeigt werden.", flush=True)
+        print(tr("SSH is running; the local address could not be shown."), flush=True)
     return True
 
 
 def main():
     if sys.argv[1:] or os.geteuid() != 0:
-        raise SystemExit("Nur über den System-Update-Knopf starten.")
+        raise SystemExit(tr("Only start through the system update button."))
     try:
         # This hook also runs from the already installed SSH updater on its first
         # update, before that older updater knows about the new maintenance tools.

@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <vendor>Saar-Fighters AV</vendor>
+  <vendor>KaderOS</vendor>
   <action id="de.saarfighters.update">
-    <description>Saar-Fighters OS aktualisieren</description>
-    <message>Für Systemupdates wird das Passwort des Wartungskontos benötigt.</message>
+    <description>Update KaderOS</description>
+    <description xml:lang="de">KaderOS aktualisieren</description>
+    <message>System updates need the password of the maintenance account.</message>
+    <message xml:lang="de">Für Systemupdates wird das Passwort des Wartungskontos benötigt.</message>
     <defaults>
       <allow_any>no</allow_any>
       <allow_inactive>no</allow_inactive>

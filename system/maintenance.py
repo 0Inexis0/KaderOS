@@ -13,6 +13,14 @@ import tempfile
 from datetime import datetime, timezone
 import xml.etree.ElementTree as ET
 
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
+
 SURFACE = (
     ("app", "opt/saar-fighters/app"),
     ("system/plasmoid", "usr/share/plasma/plasmoids/de.saarfighters.home"),
@@ -42,7 +50,7 @@ def read_json(path):
 
 def atomic_write(path, data, mode=0o644):
     if path.is_symlink():
-        raise RuntimeError("Unerwartete Verknüpfung in der Wartungskonfiguration")
+        raise RuntimeError(tr("Unexpected link in the maintenance configuration"))
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(prefix=".saar-", dir=path.parent)
     staged = Path(name)
@@ -64,34 +72,34 @@ def revision(project):
             return value
     except OSError:
         pass
-    return "Ältere Installation"
+    return tr("Older installation")
 
 
 def validate_surface(source):
     if source.is_symlink() or not (source / "app/main.py").is_file():
-        raise RuntimeError("Keine vollständige Sicherung der Oberfläche vorhanden.")
+        raise RuntimeError(tr("No complete desktop backup available."))
     manifest_file = source / ".surface-manifest.json"
     if manifest_file.exists():
         manifest = read_json(manifest_file)
         if not manifest or "app/main.py" not in manifest:
-            raise RuntimeError("Die Prüfsummen der Sicherung fehlen.")
+            raise RuntimeError(tr("The backup checksums are missing."))
         for relative, expected in manifest.items():
             path = source / relative
             if Path(relative).is_absolute() or ".." in Path(relative).parts or not path.resolve().is_relative_to(source.resolve()):
-                raise RuntimeError("Ungültiger Sicherungspfad")
+                raise RuntimeError(tr("Invalid backup path"))
             if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
-                raise RuntimeError("Die Sicherung stimmt nicht mit ihren Prüfsummen überein.")
+                raise RuntimeError(tr("The backup does not match its checksums."))
     digest = hashlib.sha256((revision(source) + "\n").encode())
     checked = set()
     for relative, _ in SURFACE:
         path = source / relative
         if not path.exists():
             if relative in ("app", "system/plasmoid", "system/desktoptheme/saar-olive"):
-                raise RuntimeError(f"Die Sicherung ist unvollständig: {relative}")
+                raise RuntimeError(tr("The backup is incomplete: {0}", relative))
             continue  # Older desktops did not have these optional helpers.
         for entry in [path, *sorted(path.rglob("*"))] if path.is_dir() else [path]:
             if entry.is_symlink() or not (entry.is_file() or entry.is_dir()):
-                raise RuntimeError("Die Sicherung enthält unzulässige Verknüpfungen oder Dateien.")
+                raise RuntimeError(tr("The backup contains links or files that are not allowed."))
             if entry.suffix == ".py":
                 tree = ast.parse(entry.read_text(encoding="utf-8"))
                 if entry.parent == source / "app":
@@ -103,7 +111,7 @@ def validate_surface(source):
                             if (module not in sys.stdlib_module_names and module not in {"PySide6", "dbus_next", "shiboken6"}
                                     and not (source / "app" / (module + ".py")).exists()
                                     and not (source / "app" / module / "__init__.py").exists()):
-                                raise RuntimeError(f"Der Sicherung fehlt ein Oberflächenmodul: {module}")
+                                raise RuntimeError(tr("The backup is missing a desktop module: {0}", module))
             elif entry.suffix == ".json":
                 json.loads(entry.read_text(encoding="utf-8"))
             elif entry.suffix == ".svg":
@@ -121,24 +129,24 @@ def refresh(root=Path("/")):
     backup = state / "previous"
     restored = read_json(project / ".surface-restored.json")
     backup_version = (read_json(backup / ".surface-restored.json").get("revision", revision(backup))
-                      if backup.exists() else "Keine")
+                      if backup.exists() else tr("None"))
     data = {"current": restored.get("revision", revision(project)), "previous": backup_version,
-            "available": False, "reason": "Noch keine Sicherung vorhanden.",
+            "available": False, "reason": tr("No backup yet."),
             "restored_at": restored.get("at")}
     try:
         identity = validate_surface(backup)
         if (state / "recovery.json").exists():
-            data["reason"] = "Ein unterbrochener Vorgang muss zuerst durch die Administration geprüft werden."
+            data["reason"] = tr("An interrupted operation must be checked by an administrator first.")
         elif restored.get("backup_id") == identity:
             data["reason"] = "Diese Sicherung wurde bereits wiederhergestellt."
         else:
             data.update(available=True, reason="", backup_id=identity)
     except (OSError, ValueError, SyntaxError, RuntimeError, ET.ParseError):
         if backup.exists():
-            data["reason"] = "Die vorhandene Sicherung ist unvollständig oder beschädigt."
+            data["reason"] = tr("The existing backup is incomplete or damaged.")
     public = root / "var/lib/saar-fighters"
     if public.is_symlink():
-        raise RuntimeError("Ungültiges Statusverzeichnis")
+        raise RuntimeError(tr("Invalid status folder"))
     public.mkdir(parents=True, exist_ok=True, mode=0o755)
     public.chmod(0o755)
     atomic_write(public / "surface-status.json", json.dumps(data, ensure_ascii=False).encode())
@@ -169,12 +177,12 @@ def restore_surface(root=Path("/"), expected=None):
     source = state / "previous"
     project = root / "opt/saar-fighters"
     if (root / "etc/saar-live").exists():
-        raise RuntimeError("Wiederherstellung ist nur auf einem installierten Rechner möglich.")
+        raise RuntimeError(tr("Restoring is only possible on an installed computer."))
     if (state / "recovery.json").exists():
         raise RuntimeError("Ein vorheriger Vorgang wurde unterbrochen. Administration erforderlich.")
     identity = validate_surface(source)
     if expected is not None and expected != identity:
-        raise RuntimeError("Die Sicherung hat sich geändert. Bitte den Status neu laden.")
+        raise RuntimeError(tr("The backup has changed. Please reload the status."))
     if read_json(project / ".surface-restored.json").get("backup_id") == identity:
         raise RuntimeError("Diese Sicherung wurde bereits wiederhergestellt.")
     records, committed = [], []
@@ -190,7 +198,7 @@ def restore_surface(root=Path("/"), expected=None):
             staged = target.with_name(target.name + ".saar-restore-new")
             saved = target.with_name(target.name + ".saar-restore-old")
             if target.is_symlink() or staged.exists() or saved.exists() or staged.is_symlink() or saved.is_symlink():
-                raise RuntimeError("Ein früherer Dateiaustausch ist noch nicht bereinigt.")
+                raise RuntimeError(tr("An earlier file exchange has not been cleaned up yet."))
             target.parent.mkdir(parents=True, exist_ok=True)
             records.append((target, staged, saved, target.exists()))
             if original.is_dir():
@@ -227,7 +235,7 @@ def restore_surface(root=Path("/"), expected=None):
         remove(staged)
     journal.unlink()
     refresh(root)
-    print("Oberfläche wiederhergestellt. Bitte den Rechner neu starten. Persönliche Daten und Systempakete wurden nicht verändert.")
+    print(tr("Desktop restored. Please restart the computer. Personal data and system packages were not changed."))
 
 
 def command(args):
@@ -237,7 +245,7 @@ def command(args):
 
 def install_remote(root=Path("/")):
     if (root / "etc/saar-live").exists():
-        raise RuntimeError("Fernwartung ist im Live-System ausgeschaltet.")
+        raise RuntimeError(tr("Remote support is off in the live system."))
     # Keep Arch packages consistent. Never skip signature verification or perform
     # a partial upgrade to work around a broken Firefox package.
     subprocess.run(["/usr/bin/python", "-I", "/opt/saar-fighters/system/update_packages.py"], check=True)
@@ -267,13 +275,13 @@ def status(root=Path("/"), run=command):
 
 def set_ssh(enabled, root=Path("/"), run=command):
     if (root / "etc/saar-live").exists():
-        raise RuntimeError("Fernwartung ist im Live-System ausgeschaltet.")
+        raise RuntimeError(tr("Remote support is off in the live system."))
     marker = root / "etc/saar-fighters/ssh/disabled"
     if not enabled:
         atomic_write(marker, b"Disabled in Saar-Fighters settings\n")
         result = run(["systemctl", "disable", "--now", "saar-sshd.service"])
         if result.returncode:
-            raise RuntimeError("Fernwartung konnte nicht gestoppt werden.")
+            raise RuntimeError(tr("Remote support could not be stopped."))
         print("Fernwartung ausgeschaltet. Diese Einstellung bleibt bei Updates erhalten.")
     else:
         old = marker.read_bytes() if marker.exists() else None
@@ -281,7 +289,7 @@ def set_ssh(enabled, root=Path("/"), run=command):
         try:
             result = run(["/usr/bin/python", "-I", "/opt/saar-fighters/system/configure_ssh.py"])
             if result.returncode:
-                raise RuntimeError("Fernwartung konnte nicht aktiviert werden. Bitte Systemupdate prüfen.")
+                raise RuntimeError(tr("Remote support could not be enabled. Please check the system update."))
         except BaseException:
             if old is not None:
                 atomic_write(marker, old)
@@ -294,18 +302,18 @@ def main():
     args = sys.argv[1:]
     if not args or args[0] not in ("status", "install", "restore", "enable-ssh", "disable-ssh",
                                  "install-remote"):
-        raise SystemExit("Unzulässige Wartungsaktion")
+        raise SystemExit(tr("Maintenance action not allowed"))
     action = args[0]
     if action == "restore":
         if len(args) != 2 or len(args[1]) != 64 or any(c not in "0123456789abcdef" for c in args[1]):
-            raise SystemExit("Ungültige Sicherungskennung")
+            raise SystemExit(tr("Invalid backup id"))
     elif len(args) != 1:
-        raise SystemExit("Unzulässige Argumente")
+        raise SystemExit(tr("Arguments not allowed"))
     if action == "status":
         print(json.dumps(status(), ensure_ascii=False))
         return
     if os.geteuid() != 0:
-        raise SystemExit("Wartungspasswort erforderlich")
+        raise SystemExit(tr("Maintenance password required"))
     if action == "install":
         install_tools()
         # Old system updaters call this freshly downloaded hook. Do not start

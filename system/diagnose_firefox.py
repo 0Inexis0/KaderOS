@@ -7,6 +7,14 @@ import subprocess
 import sys
 from datetime import datetime
 
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
+
 FIELDS = {"Version", "BuildID", "CrashTime", "ProcessType", "StartupTime", "OOMAllocationSize",
           "AvailablePhysicalMemory", "TotalPhysicalMemory", "AvailableSwapMemory",
           "GPUProcessLaunchCount", "AdapterVendorID", "AdapterDeviceID", "AdapterDriverVersion"}
@@ -40,7 +48,7 @@ def crash_metadata(directory):
 def main():
     import pwd
     if sys.argv[1:] or os.geteuid() != 0:
-        raise SystemExit("Aufruf ohne Argumente über sudo erforderlich.")
+        raise SystemExit(tr("Must be called through sudo without arguments."))
     report = {
         "packages": command("pacman", "-Q", "firefox", "mesa", "linux", "intel-ucode", "amd-ucode"),
         "brave": command("flatpak", "info", "--system", "com.brave.Browser"),

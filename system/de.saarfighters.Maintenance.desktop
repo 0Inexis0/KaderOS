@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Saar-Fighters Wartung
-Comment=Vorherige Oberfläche wiederherstellen und Fernwartung verwalten
+Name=KaderOS maintenance
+Name[de]=KaderOS Wartung
+Comment=Restore the previous desktop and manage remote maintenance
+Comment[de]=Vorherige Oberfläche wiederherstellen und Fernwartung verwalten
 Exec=/usr/bin/python -I /usr/local/libexec/saar-maintenance-ui.py
 Icon=preferences-system
 Terminal=false

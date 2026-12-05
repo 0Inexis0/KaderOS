@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Build only in a disposable Arch VM. No host drives are modified.
 set -euo pipefail
-[[ $EUID == 0 ]] || { echo "Build benötigt Root-Rechte in der Build-VM."; exit 1; }
-systemd-detect-virt --vm --quiet || { echo "Bitte eine separate Build-VM verwenden."; exit 1; }
+[[ $EUID == 0 ]] || { echo "The build needs root rights in the build VM."; exit 1; }
+systemd-detect-virt --vm --quiet || { echo "Please use a separate build VM."; exit 1; }
 source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 build_dir=${1:?Aufruf: iso/build.sh ABSOLUTER_BUILD_ORDNER}
-[[ $build_dir == /* && ! -e $build_dir ]] || { echo "Build-Ordner muss absolut und neu sein."; exit 1; }
+[[ $build_dir == /* && ! -e $build_dir ]] || { echo "The build folder must be absolute and new."; exit 1; }
 mkdir -p "$build_dir/out"
 cp -a /usr/share/archiso/configs/releng "$build_dir/profile"
 profile=$build_dir/profile
@@ -41,7 +41,7 @@ Operation = Install
 Type = Package
 Target = linux
 [Action]
-Description = Deutsche Vereinsoberfläche einrichten
+Description = Set up the KaderOS desktop
 When = PostTransaction
 Exec = /bin/bash /opt/saar-fighters/iso/configure-live.sh
 HOOK
@@ -80,4 +80,4 @@ cp -a "$source_dir/iso/efiboot/." "$profile/efiboot/"
 mkarchiso -v -w "$build_dir/work" -o "$build_dir/out" "$profile"
 cp "$build_dir/work/iso/saar/pkglist.x86_64.txt" "$build_dir/out/arch-packages.txt"
 (cd "$build_dir/out" && sha256sum ./*.iso > SHA256SUMS)
-echo "ISO fertig: $build_dir/out"
+echo "ISO ready: $build_dir/out"

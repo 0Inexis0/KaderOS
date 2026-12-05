@@ -22,7 +22,8 @@ def placeholders(text):
 
 
 def translated_keys():
-    for path in sorted(APP.glob("*.py")):
+    root = APP.parent
+    for path in sorted([*APP.glob("*.py"), *(root / "system").glob("*.py"), *(root / "installer").glob("*.py")]):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)

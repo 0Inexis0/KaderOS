@@ -45,25 +45,25 @@ set -euo pipefail
 name='@NAME@'
 expected='@SHA@'
 base='@BASE@'
-[[ ! -e "$name" ]] || { echo "Datei existiert bereits: $name"; exit 1; }
+[[ ! -e "$name" ]] || { echo "File already exists: $name"; exit 1; }
 stage=$(mktemp -d .saar-download.XXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
 parts=(@PARTS@)
 for part in "${parts[@]}"; do
-    echo "Lade $part …"
+    echo "Downloading $part …"
     curl --fail --location --retry 3 --proto '=https' --tlsv1.2 "$base/$part" -o "$stage/$part"
 done
 for part in "${parts[@]}"; do cat "$stage/$part"; done > "$stage/$name"
-echo 'Prüfe vollständige ISO …'
+echo 'Checking the complete ISO …'
 if command -v sha256sum >/dev/null; then
     actual=$(sha256sum "$stage/$name" | cut -d ' ' -f 1)
 else
     actual=$(shasum -a 256 "$stage/$name" | cut -d ' ' -f 1)
 fi
-[[ $actual == "$expected" ]] || { echo 'Prüfsumme stimmt nicht! Bitte erneut herunterladen.'; exit 1; }
+[[ $actual == "$expected" ]] || { echo 'Checksum does not match! Please download again.'; exit 1; }
 mv -- "$stage/$name" "$name"
-echo "Fertig: $PWD/$name"
-echo 'Diese ISO jetzt mit deinem USB-Image-Programm auf den Stick schreiben.'
+echo "Done: $PWD/$name"
+echo 'Now write this ISO to the USB stick with your USB imaging program.'
 '''
 ps = '''# Download and assemble the official ISO. No admin rights, no disk writing.
 $ErrorActionPreference = 'Stop'
@@ -71,13 +71,13 @@ $name = '@NAME@'
 $expected = '@SHA@'
 $base = '@BASE@'
 $destination = Join-Path (Get-Location) $name
-if (Test-Path $destination) { throw "Datei existiert bereits: $destination" }
+if (Test-Path $destination) { throw "File already exists: $destination" }
 $stage = Join-Path (Get-Location) ('.saar-download-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $stage | Out-Null
 try {
     $parts = @(@PSPARTS@)
     foreach ($part in $parts) {
-        Write-Host "Lade $part ..."
+        Write-Host "Downloading $part ..."
         Invoke-WebRequest -UseBasicParsing -Uri "$base/$part" -OutFile (Join-Path $stage $part)
     }
     $assembled = Join-Path $stage $name
@@ -88,13 +88,13 @@ try {
             try { $inputFile.CopyTo($output) } finally { $inputFile.Dispose() }
         }
     } finally { $output.Dispose() }
-    Write-Host 'Pruefe vollstaendige ISO ...'
+    Write-Host 'Checking the complete ISO ...'
     if ((Get-FileHash $assembled -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) {
-        throw 'Pruefsumme stimmt nicht. Bitte erneut herunterladen.'
+        throw 'Checksum does not match. Please download again.'
     }
     Move-Item -LiteralPath $assembled -Destination $destination
-    Write-Host "Fertig: $destination"
-    Write-Host 'Diese ISO jetzt mit deinem USB-Image-Programm auf den Stick schreiben.'
+    Write-Host "Done: $destination"
+    Write-Host 'Now write this ISO to the USB stick with your USB imaging program.'
 } finally { Remove-Item -LiteralPath $stage -Recurse -Force }
 '''
 for filename, template in [('download-iso.sh', shell), ('download-iso.ps1', ps)]:

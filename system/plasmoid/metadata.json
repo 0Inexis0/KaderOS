@@ -1,12 +1,14 @@
 {
   "KPlugin": {
     "Id": "de.saarfighters.home",
-    "Name": "Saar-Fighters Startseite",
-    "Description": "Ein Klick zurück zur Vereinsoberfläche",
+    "Name": "Club home",
+    "Name[de]": "Vereins-Startseite",
+    "Description": "One click back to the club desktop",
+    "Description[de]": "Ein Klick zurück zur Vereinsoberfläche",
     "Icon": "go-home",
     "Version": "0.1.0",
     "License": "MIT",
-    "Authors": [{"Name": "Saar-Fighters OS contributors"}],
+    "Authors": [{"Name": "KaderOS contributors"}],
     "Category": "Application Launchers"
   },
   "KPackageStructure": "Plasma/Applet",

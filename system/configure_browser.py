@@ -6,6 +6,14 @@ import shutil
 import subprocess
 import sys
 
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
+
 APP_ID = "com.brave.Browser"
 
 
@@ -19,7 +27,7 @@ def configure(run=subprocess.run, which=shutil.which):
     desktop = "brave-browser.desktop" if native else APP_ID + ".desktop"
     if not native:
         if not which("flatpak"):
-            raise RuntimeError("Flatpak fehlt. Bitte zuerst die Systempakete aktualisieren.")
+            raise RuntimeError(tr("Flatpak is missing. Please update the system packages first."))
         installed = run(["flatpak", "info", "--system", APP_ID], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if installed.returncode:
             run(["flatpak", "remote-add", "--system", "--if-not-exists", "flathub",
@@ -31,11 +39,11 @@ def configure(run=subprocess.run, which=shutil.which):
     run(["runuser", "-u", "saar", "--", "env", "HOME=" + home,
          "XDG_CONFIG_HOME=" + home + "/.config", "xdg-mime", "default", desktop,
          "text/html", "x-scheme-handler/http", "x-scheme-handler/https"], check=True)
-    print("Brave ist installiert und als Standardbrowser eingerichtet.", flush=True)
+    print(tr("Brave is installed and set as the default browser."), flush=True)
 
 
 if __name__ == "__main__":
     if sys.argv[1:] or os.geteuid() != 0:
-        raise SystemExit("Nur über das Systemupdate starten.")
+        raise SystemExit(tr("Only start through the system update."))
     if not Path("/etc/saar-live").exists():
         configure()

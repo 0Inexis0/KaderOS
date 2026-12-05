@@ -1,39 +1,47 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ $# == 0 && $EUID == 0 ]] || { echo "Nur über die Update-Schaltfläche starten."; exit 1; }
+[[ $# == 0 && $EUID == 0 ]] || { echo "Start this only from the update button. / Nur über die Update-Schaltfläche starten."; exit 1; }
 export PATH=/usr/bin:/bin
-export LANG=de_DE.UTF-8 LC_ALL=de_DE.UTF-8 LANGUAGE=de
+# Messages follow the club's language; English if it cannot be read.
+language=$(/usr/bin/python -I -c 'import sys; sys.path.append("/opt/saar-fighters/app"); import i18n; print(i18n.language())' 2>/dev/null || true)
+if [[ $language == de ]]; then
+    export LANG=de_DE.UTF-8 LC_ALL=de_DE.UTF-8 LANGUAGE=de
+else
+    language=en
+    export LANG=C.UTF-8 LC_ALL=C.UTF-8 LANGUAGE=en
+fi
+say() { if [[ $language == de ]]; then echo "$2"; else echo "$1"; fi; }
 # Holding an inhibitor prevents accidental shutdown during package replacement.
 if [[ ${SAAR_UPDATE_INHIBITED:-0} != 1 ]]; then
     export SAAR_UPDATE_INHIBITED=1
-    exec systemd-inhibit --what=shutdown:sleep --mode=block --who="Saar-Fighters Update" \
-        --why="Systemaktualisierung läuft" /usr/local/libexec/saar-update
+    exec systemd-inhibit --what=shutdown:sleep --mode=block --who="KaderOS update" \
+        --why="System update running" /usr/local/libexec/saar-update
 fi
 exec 9>/run/saar-fighters-update.lock
-flock -n 9 || { echo "Ein anderes Vereins-Update läuft bereits."; exit 1; }
-echo "Eigene Oberfläche, Taskleiste und Designs werden aktualisiert …"
+flock -n 9 || { say "Another update is already running." "Ein anderes Vereins-Update läuft bereits."; exit 1; }
+say "Updating the club desktop, taskbar and themes …" "Eigene Oberfläche, Taskleiste und Designs werden aktualisiert …"
 # Package updates still run if no release can be installed right now.
 interface_failed=0
 if ! /usr/bin/python /usr/local/libexec/saar-update-custom.py; then
     interface_failed=1
-    echo "Die Oberfläche konnte nicht aktualisiert werden. Systempakete werden trotzdem aktualisiert …"
+    say "The desktop could not be updated. System packages are updated anyway …" "Die Oberfläche konnte nicht aktualisiert werden. Systempakete werden trotzdem aktualisiert …"
 fi
-echo "Wartungsoberfläche wird eingerichtet …"
+say "Setting up maintenance …" "Wartungsoberfläche wird eingerichtet …"
 /usr/bin/python -I /opt/saar-fighters/system/maintenance.py install
 /usr/bin/python -I /opt/saar-fighters/system/remove_tailscale.py
 /usr/bin/python -I /opt/saar-fighters/system/configure_browser.py
-echo "Arch Linux und Fernwartungspakete werden vollständig aktualisiert …"
+say "Fully updating Arch Linux and remote maintenance packages …" "Arch Linux und Fernwartungspakete werden vollständig aktualisiert …"
 if ! /usr/bin/python -I /opt/saar-fighters/system/update_packages.py; then
-    echo "Systempakete konnten nicht aktualisiert werden. Die Oberfläche wurde bereits aktualisiert. Bitte Einstellungen neu öffnen."
+    say "System packages could not be updated. The desktop was already updated. Please open Settings again." "Systempakete konnten nicht aktualisiert werden. Die Oberfläche wurde bereits aktualisiert. Bitte Einstellungen neu öffnen."
     exit 1
 fi
-echo "SSH-Fernwartung im lokalen Netz wird eingerichtet …"
+say "Setting up SSH maintenance on the local network …" "SSH-Fernwartung im lokalen Netz wird eingerichtet …"
 /usr/bin/python -I /opt/saar-fighters/system/configure_ssh.py
-echo "Flatpak-Apps werden aktualisiert …"
+say "Updating Flatpak apps …" "Flatpak-Apps werden aktualisiert …"
 flatpak update --system --noninteractive
 date --iso-8601=seconds > /var/lib/saar-last-update
 if [[ $interface_failed == 1 ]]; then
-    echo "Systempakete aktualisiert. Die Oberfläche konnte nicht aktualisiert werden, bitte später erneut versuchen."
+    say "System packages updated. The desktop could not be updated, please try again later." "Systempakete aktualisiert. Die Oberfläche konnte nicht aktualisiert werden, bitte später erneut versuchen."
     exit 1
 fi
-echo "Update erfolgreich abgeschlossen."
+say "Update finished successfully." "Update erfolgreich abgeschlossen."

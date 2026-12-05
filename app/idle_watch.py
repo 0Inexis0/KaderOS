@@ -38,7 +38,7 @@ def watch():
     lib.wl_proxy_add_listener.restype = C.c_int
     display = lib.wl_display_connect(None)
     if not display:
-        raise RuntimeError("Wayland-Verbindung nicht verfügbar")
+        raise RuntimeError("Wayland connection unavailable")
     try:
         registry_interface = Interface.in_dll(lib, "wl_registry_interface")
         seat_interface = Interface.in_dll(lib, "wl_seat_interface")
@@ -78,7 +78,7 @@ def watch():
             proxy = lib.wl_proxy_marshal_flags(registry, 0, C.byref(interface), version, 0,
                                               C.c_uint(name), interface.name, C.c_uint(version), C.c_void_p())
             if not proxy:
-                raise RuntimeError("Wayland-Schnittstelle nicht verfügbar")
+                raise RuntimeError("Wayland interface unavailable")
             return proxy, version
 
         seat, _ = bind(seat_interface, 1)
@@ -98,11 +98,11 @@ def watch():
 
         event_listeners = (C.c_void_p * 2)(C.cast(idled, C.c_void_p), C.cast(resumed, C.c_void_p))
         if not notification or lib.wl_proxy_add_listener(notification, event_listeners, None) != 0:
-            raise RuntimeError("Inaktivitätserkennung nicht verfügbar")
+            raise RuntimeError("Idle detection unavailable")
         print("ready", flush=True)
         while lib.wl_display_dispatch(display) >= 0:
             pass
-        raise RuntimeError("Wayland-Verbindung unterbrochen")
+        raise RuntimeError("Wayland connection lost")
     finally:
         lib.wl_display_disconnect(display)
 

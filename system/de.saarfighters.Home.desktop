@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Startseite
-Comment=Zur Saar-Fighters Startseite
+Name=Home
+Name[de]=Startseite
+Comment=Back to the club home screen
+Comment[de]=Zur Startseite des Vereins
 Exec=/usr/local/bin/saar-home
 Icon=/opt/saar-fighters/app/assets/home.svg
 Terminal=false

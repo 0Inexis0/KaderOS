@@ -14,6 +14,14 @@ from PySide6.QtCore import QLocale, QProcess, QTimer, QSize, Qt
 from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLineEdit, QListWidget,
     QListWidgetItem, QMessageBox, QProgressBar, QPushButton, QVBoxLayout, QWidget)
 
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
+
 
 class Installer(QWidget):
     def __init__(self, preview=False):
@@ -28,17 +36,17 @@ class Installer(QWidget):
         layout.setContentsMargins(24, 16, 24, 16)
         layout.setSpacing(8)
         layout.addWidget(label("Saar-Fighters OS installieren", "font-size: 28px; font-weight: 750;"))
-        layout.addWidget(label("Eine frische Installation für euren Vereinslaptop. Programme und Oberfläche sind auf dem USB-Stick enthalten."))
-        self.warning = label("Alle Daten auf dem ausgewählten Laufwerk werden gelöscht. Andere Laufwerke werden nicht verändert.", "color: #ffc38a; font-weight: 600;")
+        layout.addWidget(label(tr("A fresh installation for your club laptop. Programs and desktop are included on the USB stick.")))
+        self.warning = label(tr("All data on the selected drive will be erased. Other drives are not changed."), "color: #ffc38a; font-weight: 600;")
         layout.addWidget(self.warning)
         self.list = QListWidget()
-        self.list.setAccessibleName("Laufwerk für die Installation")
+        self.list.setAccessibleName(tr("Drive for the installation"))
         self.list.currentItemChanged.connect(self.validate)
         layout.addWidget(self.list, 1)
         self.refresh = QPushButton("Laufwerke neu suchen")
         self.refresh.clicked.connect(self.load)
         layout.addWidget(self.refresh)
-        layout.addWidget(label("Passwort für das Wartungskonto", "font-weight: 700;"))
+        layout.addWidget(label(tr("Password for the maintenance account"), "font-weight: 700;"))
         self.password = QLineEdit()
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
         self.password.setPlaceholderText("Mindestens 10 Zeichen")
@@ -51,8 +59,8 @@ class Installer(QWidget):
             field.textChanged.connect(self.validate)
             password_row.addWidget(field)
         layout.addLayout(password_row)
-        layout.addWidget(label("Dieses Passwort wird für Updates benötigt. Die normale Vereinsnutzung startet automatisch ohne Anmeldung.", "color: #b9b8a7;"))
-        self.erase = QCheckBox("Ich bestätige: Alle Daten auf dem ausgewählten Laufwerk dürfen gelöscht werden.")
+        layout.addWidget(label(tr("This password is needed for updates. Normal club use starts automatically without login."), "color: #b9b8a7;"))
+        self.erase = QCheckBox(tr("I confirm: all data on the selected drive may be erased."))
         self.erase.toggled.connect(self.validate)
         layout.addWidget(self.erase)
         self.progress = QProgressBar()
@@ -61,7 +69,7 @@ class Installer(QWidget):
         self.message = label()
         layout.addWidget(self.message)
         row = QHBoxLayout()
-        self.back = QPushButton("Zurück zum Ausprobieren")
+        self.back = QPushButton(tr("Back to trying it out"))
         self.back.clicked.connect(self.close)
         row.addWidget(self.back)
         self.install = QPushButton("Jetzt installieren")
@@ -96,12 +104,12 @@ class Installer(QWidget):
                 item.setSizeHint(QSize(0, 64))
                 self.list.addItem(item)
             self.list.setCurrentRow(-1)
-            self.message.setText("Bitte das Ziellaufwerk bewusst auswählen." if available else
-                "Kein freies Laufwerk ab 32 GB erkannt. Der USB-Stick und verwendete Laufwerke werden ausgeblendet.")
+            self.message.setText(tr("Please choose the target drive deliberately.") if available else
+                tr("No free drive from 32 GB found. The USB stick and drives in use are hidden."))
         except Exception:
-            self.message.setText("Die Laufwerke konnten nicht gelesen werden. Bitte erneut suchen.")
+            self.message.setText(tr("The drives could not be read. Please search again."))
         if self.preview:
-            self.message.setText("Vorschau: Es wird nichts auf ein Laufwerk geschrieben.")
+            self.message.setText(tr("Preview: nothing is written to any drive."))
         self.validate()
 
     def validate(self, *_):
@@ -114,19 +122,17 @@ class Installer(QWidget):
         if not self.install.isEnabled():
             return
         disk = self.list.currentItem().data(Qt.ItemDataRole.UserRole)
-        confirm = QMessageBox(QMessageBox.Icon.Warning, "Laufwerk endgültig löschen?",
-            f'{disk["model"]} · {disk["size"] / 1e9:.0f} GB\n{disk["path"]}\n'
-            f'Seriennummer: {disk["serial"] or "nicht angegeben"}\n\n'
-            'Alle vorhandenen Dateien und Betriebssysteme darauf werden gelöscht. Dieser Schritt kann nicht rückgängig gemacht werden.', parent=self)
+        confirm = QMessageBox(QMessageBox.Icon.Warning, tr("Erase the drive permanently?"),
+            tr("{0} · {1} GB\n{2}\nSerial number: {3}\n\nAll existing files and operating systems on it will be erased. This cannot be undone.", disk["model"], format(disk["size"] / 1e9, '.0f'), disk["path"], disk["serial"] or tr("not specified")), parent=self)
         confirm.setTextFormat(Qt.TextFormat.PlainText)
-        yes = confirm.addButton("Laufwerk löschen und installieren", QMessageBox.ButtonRole.DestructiveRole)
-        no = confirm.addButton("Abbrechen", QMessageBox.ButtonRole.RejectRole)
+        yes = confirm.addButton(tr("Erase drive and install"), QMessageBox.ButtonRole.DestructiveRole)
+        no = confirm.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
         confirm.setDefaultButton(no)
         confirm.exec()
         if confirm.clickedButton() != yes:
             return
         if self.preview:
-            self.message.setText("Vorschau: Bestätigung geprüft. Es wurde nichts installiert.")
+            self.message.setText(tr("Preview: confirmation checked. Nothing was installed."))
             return
         self.request = {"disk": disk["path"], "identity": disk["identity"],
                         "confirm_erase": disk["identity"], "admin_password": self.password.text()}
@@ -135,7 +141,7 @@ class Installer(QWidget):
         self.running = True
         for control in (*self.inputs, self.back, self.install):
             control.setEnabled(False)
-        self.message.setText("Installation wird gestartet … Bitte das Netzteil angeschlossen lassen.")
+        self.message.setText(tr("Starting the installation … Please keep the charger connected."))
         self.process.started.connect(self.send_request)
         self.process.start("sudo", ["-n", "/usr/local/libexec/saar-install"])
 
@@ -165,15 +171,15 @@ class Installer(QWidget):
         self.back.setEnabled(True)
         if self.done:
             self.reboot.show()
-            self.message.setText("Fertig! Beim Neustart den USB-Stick entfernen. Das Wartungskonto heißt „wartung“.")
+            self.message.setText(tr("Done! Remove the USB stick when restarting. The maintenance account is called “wartung”."))
         else:
-            self.message.setText(self.message.text() + "\nInstallation nicht abgeschlossen. Bitte erneut vom USB-Stick starten.")
+            self.message.setText(self.message.text() + tr("\nInstallation not completed. Please start from the USB stick again."))
 
     def failed_start(self, error):
         if error == QProcess.ProcessError.FailedToStart:
             self.running = False
             getattr(self, "request", {}).clear()
-            self.message.setText("Der Installer konnte nicht gestartet werden. Bitte erneut vom USB-Stick starten.")
+            self.message.setText(tr("The installer could not be started. Please start from the USB stick again."))
             self.back.setEnabled(True)
 
     def closeEvent(self, event):
@@ -190,7 +196,7 @@ def main():
     app.setStyleSheet(STYLE + "QWidget { background-color: #25281f; } QProgressBar { border: none; border-radius: 7px; text-align: center; min-height: 24px; } QProgressBar::chunk { background: #a5a77a; } QCheckBox { color: #ffc38a; }")
     preview = "--preview" in sys.argv
     if not preview and not Path("/etc/saar-live").exists():
-        QMessageBox.information(None, "Installation", "Bitte den Rechner vom Saar-Fighters-USB-Stick starten.")
+        QMessageBox.information(None, "Installation", tr("Please start the computer from the KaderOS USB stick."))
         return 1
     window = Installer(preview)
     window.showMaximized() if not preview else window.show()

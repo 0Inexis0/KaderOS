@@ -13,6 +13,14 @@ import tempfile
 
 from installer.core import disks, validate_request
 
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
+
 MEDIA = Path("/run/archiso/bootmnt")
 IMAGE = MEDIA / "saar/x86_64/airootfs.sfs"
 ENV = {"PATH": "/usr/bin:/bin", "LANG": "de_DE.UTF-8", "LC_ALL": "de_DE.UTF-8", "LANGUAGE": "de"}
@@ -33,10 +41,10 @@ def run(*args, input=None):
         if input is None:
             stream.write(result.stdout + "\n")
         else:
-            stream.write("Geschützte Eingabe; Ausgabe wird nicht protokolliert.\n")
+            stream.write(tr("Protected input; output is not logged.\n"))
     if result.returncode:
         # Fixed internal commands only; paths selected by us are safe to report.
-        raise RuntimeError(f"Der Installationsschritt „{Path(args[0]).name}“ ist fehlgeschlagen.")
+        raise RuntimeError(tr("The installation step “{0}” failed.", Path(args[0]).name))
     return result.stdout
 
 
@@ -109,32 +117,32 @@ def partition_device(path, fd):
 
 def install(request):
     if os.geteuid() != 0 or not Path("/etc/saar-live").is_file() or not IMAGE.is_file():
-        raise ValueError("Die Installation ist nur vom Saar-Fighters-USB-Stick möglich.")
+        raise ValueError(tr("Installing is only possible from the KaderOS USB stick."))
     if run("findmnt", "-rn", "-T", str(IMAGE), "-o", "FSTYPE").strip() != "iso9660":
-        raise ValueError("Das Installationsmedium wurde nicht als ISO erkannt.")
+        raise ValueError(tr("The installation medium was not recognized as an ISO."))
     lock = open("/run/saar-install.lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        raise ValueError("Eine Installation läuft bereits.") from None
+        raise ValueError(tr("An installation is already running.")) from None
     target = validate_request(request, disks())
     path = target["path"]
     # Verify a real block device; partition writes use a scoped advisory lock.
     if not stat.S_ISBLK(os.stat(path).st_mode):
-        raise ValueError("Kein gültiges Laufwerk.")
-    emit(3, "Installationsmedium wird auf Lesefehler geprüft …")
+        raise ValueError(tr("Not a valid drive."))
+    emit(3, tr("Checking the installation medium for read errors …"))
     expected = (IMAGE.parent / "airootfs.sha512").read_text().split()[0]
     with IMAGE.open("rb") as source:
         actual = hashlib.file_digest(source, "sha512").hexdigest()
     if actual != expected:
-        raise ValueError("Die ISO ist beschädigt. Bitte den USB-Stick neu erstellen.")
+        raise ValueError(tr("The ISO is damaged. Please create the USB stick again."))
     # Revalidate after the slow checksum and before the first destructive write.
     validate_request(request, disks())
     fd = os.open(path, os.O_RDWR)
     root = Path(tempfile.mkdtemp(prefix="saar-target-", dir="/mnt"))
     mounted = False
     try:
-        emit(10, "Das bestätigte Laufwerk wird neu eingerichtet …")
+        emit(10, tr("Setting up the confirmed drive …"))
         partition_device(path, fd)
         suffix = "p" if path[-1].isdigit() else ""
         efi, system = path + suffix + "2", path + suffix + "3"
@@ -142,7 +150,7 @@ def install(request):
         run("mkfs.ext4", "-F", "-L", "SAAR_SYSTEM", system)
         run("mount", system, str(root))
         mounted = True
-        emit(20, "Vereinsoberfläche, Programme und Spotify werden kopiert …")
+        emit(20, tr("Copying the club desktop, programs and Spotify …"))
         run("unsquashfs", "-no-progress", "-processors", "2", "-f", "-d", str(root), str(IMAGE))
         (root / "boot/efi").mkdir(parents=True, exist_ok=True)
         run("mount", efi, str(root / "boot/efi"))
@@ -154,10 +162,10 @@ def install(request):
         run("fallocate", "-l", "2G", str(root / "swapfile"))
         (root / "swapfile").chmod(0o600)
         run("mkswap", str(root / "swapfile"))
-        emit(65, "Deutsche Systemeinstellungen und Wartungskonto werden eingerichtet …")
+        emit(65, tr("Setting up system settings and the maintenance account …"))
         configure_target(root, request["admin_password"])
         request["admin_password"] = ""
-        emit(88, "Startsystem für UEFI und ältere BIOS-Geräte wird installiert …")
+        emit(88, tr("Installing the boot system for UEFI and older BIOS devices …"))
         run("arch-chroot", str(root), "grub-install", "--target=i386-pc", "--recheck", path)
         run("arch-chroot", str(root), "grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi",
             "--bootloader-id=SaarFighters", "--removable", "--no-nvram")
@@ -166,7 +174,7 @@ def install(request):
         for relative in ("boot/vmlinuz-linux", "boot/initramfs-linux.img", "boot/grub/grub.cfg",
                          "boot/efi/EFI/BOOT/BOOTX64.EFI", "etc/fstab"):
             if not (root / relative).is_file() or (root / relative).stat().st_size == 0:
-                raise RuntimeError("Die Abschlussprüfung ist fehlgeschlagen. Bitte nicht neu starten.")
+                raise RuntimeError(tr("The final check failed. Please do not restart."))
         run("sync")
         run("umount", "-R", str(root))
         mounted = False
@@ -187,13 +195,13 @@ def main():
     try:
         request = json.loads(sys.stdin.readline(16384))
         if not isinstance(request, dict):
-            raise ValueError("Ungültiger Installationsauftrag.")
+            raise ValueError(tr("Invalid installation request."))
         install(request)
     except (ValueError, RuntimeError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False), flush=True)
         return 1
     except Exception:
-        print(json.dumps({"error": "Die Installation ist fehlgeschlagen. Bitte neu starten und erneut versuchen."}), flush=True)
+        print(json.dumps({"error": tr("The installation failed. Please restart and try again.")}), flush=True)
         return 1
     return 0
 

@@ -171,7 +171,7 @@ class MaintenancePage(QDialog):
             surface = data.get("surface", {})
             short = lambda value: value[:12] if len(value) == 40 else value
             self.summary.setText(tr("Backup available") if surface.get("available") else tr("No restore available"))
-            self.details.setText(tr("Current desktop: {0}\nBacked-up desktop: {1}", short(surface.get('current', 'Unbekannt')), short(surface.get('previous', 'Keine'))))
+            self.details.setText(tr("Current desktop: {0}\nBacked-up desktop: {1}", short(surface.get('current', tr('Unknown'))), short(surface.get('previous', tr('None')))))
             self.notice.setText(surface.get("reason") or "")
             self.action_name = "restore"
             self.action.setEnabled(bool(surface.get("available")) and not live)

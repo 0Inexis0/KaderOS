@@ -20,14 +20,14 @@ if not name.startswith("saar-") or any(c not in "abcdefghijklmnopqrstuvwxyz01234
     raise SystemExit("Test name must start with saar- and contain only lowercase letters, digits and hyphens")
 existing = subprocess.run(["virsh", "-c", "qemu:///session", "dominfo", name], capture_output=True)
 if existing.returncode == 0:
-    raise SystemExit("Test-VM existiert bereits. Zuerst den vorhandenen Teststand prüfen.")
+    raise SystemExit("The test VM already exists. Check the existing test setup first.")
 out = ROOT / "build" / name
 out.mkdir(parents=True, exist_ok=False)
 images = Path.home() / ".local/share/gnome-boxes/images"
 images.mkdir(parents=True, exist_ok=True)
 disks = [images / f"{name}-{suffix}.qcow2" for suffix in ("target", "keep")]
 if any(p.exists() for p in disks):
-    raise SystemExit("Vorhandene Testlaufwerke werden nicht überschrieben.")
+    raise SystemExit("Existing test drives are never overwritten.")
 for disk in disks:
     subprocess.run(["qemu-img", "create", "-f", "qcow2", str(disk), "40G"], check=True)
 subprocess.run(["qemu-io", "-f", "qcow2", "-c", "write -P 0x5a 0 4096", str(disks[1])], check=True)

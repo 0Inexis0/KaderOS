@@ -27,7 +27,7 @@ curl -fsSL https://github.com/0Inexis0/KaderOS/releases/latest/download/setup-ar
 ```
 
 Needs an installed Arch Linux x86_64, internet, `curl` and sudo rights. The
-command asks you to type `EINRICHTEN` before it changes anything, installs the
+command asks you to type `SETUP` before it changes anything, installs the
 packages including Spotify and lets you set your own maintenance password. It
 never formats drives. SDDM, automatic login as `saar`, the system language and
 NetworkManager are set up for the next start. Existing users and personal files

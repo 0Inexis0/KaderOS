@@ -18,6 +18,14 @@ import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
+
 REPOSITORY = "https://github.com/0Inexis0/KaderOS.git"
 LATEST_RELEASE = "https://api.github.com/repos/0Inexis0/KaderOS/releases/latest"
 # Installed systems follow published releases, never the development branch.
@@ -85,15 +93,13 @@ def latest_release(opener=urllib.request.urlopen):
     except urllib.error.HTTPError as error:
         if error.code == 404:
             return None
-        raise RuntimeError("Release-Abfrage bei GitHub fehlgeschlagen "
-                           f"(HTTP {error.code}). Die eigene Oberfläche wurde nicht verändert.") from error
+        raise RuntimeError(tr("Checking GitHub for releases failed (HTTP {0}). The desktop was not changed.", error.code)) from error
     except (urllib.error.URLError, OSError, ValueError) as error:
-        raise RuntimeError("GitHub ist nicht erreichbar. Internetverbindung prüfen; "
-                           "die eigene Oberfläche wurde nicht verändert.") from error
+        raise RuntimeError(tr("GitHub is not reachable. Check the internet connection; the desktop was not changed.")) from error
     tag = data.get("tag_name") if isinstance(data, dict) else None
     match = RELEASE_TAG.fullmatch(tag or "")
     if not match:
-        raise RuntimeError("Ungültige Release-Version bei GitHub")
+        raise RuntimeError(tr("Invalid release version on GitHub"))
     if tuple(map(int, match.groups())) < MINIMUM_RELEASE:
         return None
     return tag
@@ -110,26 +116,24 @@ def fetch_checkout(destination, tag):
                         "--single-branch", "--branch", tag, "--", REPOSITORY,
                         str(destination)], env=env, check=True, timeout=180)
     except subprocess.CalledProcessError as error:
-        raise RuntimeError("GitHub-Download nicht möglich. Internetverbindung und "
-                           "Lesezugriff auf das Update-Repository prüfen; "
-                           "die eigene Oberfläche wurde nicht verändert.") from error
+        raise RuntimeError(tr("GitHub download not possible. Check the internet connection and read access to the update repository; the desktop was not changed.")) from error
     revision = subprocess.check_output(["git", "-C", str(destination), "rev-parse", "HEAD"],
                                        env=env, text=True, timeout=15).strip()
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
-        raise RuntimeError("Ungültige GitHub-Version")
+        raise RuntimeError(tr("Invalid GitHub version"))
     return revision
 
 
 def validate_checkout(checkout):
     for name in REQUIRED + tuple(item[0] for item in INTEGRATIONS):
         if not (checkout / name).exists():
-            raise RuntimeError(f"Update unvollständig: {name} fehlt")
+            raise RuntimeError(tr("Update incomplete: {0} is missing", name))
     for folder in ("app", "system", "installer"):
         if (checkout / folder).is_symlink() or not (checkout / folder).is_dir():
-            raise RuntimeError(f"Ungültiges Projektverzeichnis: {folder}")
+            raise RuntimeError(tr("Invalid project folder: {0}", folder))
         for path in (checkout / folder).rglob("*"):
             if path.is_symlink() or not (path.is_file() or path.is_dir()):
-                raise RuntimeError(f"Unzulässiger Dateityp: {path.relative_to(checkout)}")
+                raise RuntimeError(tr("File type not allowed: {0}", path.relative_to(checkout)))
             if path.suffix == ".py":
                 ast.parse(path.read_text(), filename=str(path))
             elif path.suffix == ".json":
@@ -162,13 +166,13 @@ def install_checkout(checkout, revision, root=Path("/")):
     state = root / "var/lib/saar-fighters-update"
     state.mkdir(parents=True, exist_ok=True, mode=0o700)
     if (state / "recovery.json").exists():
-        raise RuntimeError("Vorheriges Update wurde unterbrochen. Administration muss recovery.json prüfen.")
+        raise RuntimeError(tr("The previous update was interrupted. An administrator must check recovery.json."))
     # Each sibling backup stays on the target filesystem for atomic renames.
     records = []
     committed = []
     project = root / "opt/saar-fighters"
     if not project.is_dir() or project.is_symlink():
-        raise RuntimeError("Installierte Vereinsoberfläche fehlt oder ist kein Verzeichnis")
+        raise RuntimeError(tr("The installed club desktop is missing or not a folder"))
     version_file = project / ".revision"
     if (version_file.is_file() and version_file.read_text().strip() == revision
             and not (project / ".surface-restored.json").exists()):
@@ -192,7 +196,7 @@ def install_checkout(checkout, revision, root=Path("/")):
                 if staged.exists() or backup.exists() or staged.is_symlink() or backup.is_symlink():
                     raise RuntimeError(f"Unbereinigtes Update bei {target}")
                 if target.is_symlink():
-                    raise RuntimeError(f"Unerwartete Verknüpfung: {target}")
+                    raise RuntimeError(tr("Unexpected link: {0}", target))
                 records.append((target, staged, backup, target.exists()))
                 copy(source, staged, mode)
             # Reserve space for the retained backup before changing the system.
@@ -237,31 +241,31 @@ def install_checkout(checkout, revision, root=Path("/")):
 
 def main():
     if sys.argv[1:] not in ([], ["--check"]):
-        raise SystemExit("Nur über die Update-Schaltfläche starten.")
+        raise SystemExit(tr("Only start through the update button."))
     check_only = sys.argv[1:] == ["--check"]
     if not check_only and os.geteuid() != 0:
-        raise SystemExit("Administratorfreigabe erforderlich.")
-    report("Neueste Version wird bei GitHub gesucht …")
+        raise SystemExit(tr("Administrator approval required."))
+    report(tr("Looking for the newest version on GitHub …"))
     tag = latest_release()
     if tag is None:
-        report("Kein neuer Release verfügbar. Die Oberfläche bleibt unverändert.")
+        report(tr("No new release available. The desktop stays unchanged."))
         if check_only:
             return
     else:
         with tempfile.TemporaryDirectory(prefix="saar-github-") as temporary:
             checkout = Path(temporary) / "source"
-            report(f"Release {tag} wird heruntergeladen …")
+            report(tr("Downloading release {0} …", tag))
             revision = fetch_checkout(checkout, tag)
-            report(f"Release {tag} ({revision[:12]}) wird geprüft …")
+            report(tr("Checking release {0} ({1}) …", tag, revision[:12]))
             validate_checkout(checkout)
             if check_only:
-                report("Prüfung erfolgreich. Es wurde nichts installiert.")
+                report(tr("Check successful. Nothing was installed."))
                 return
             installed = install_checkout(checkout, revision)
         if installed:
-            report(f"Release {tag} installiert. Oberfläche und Taskleiste werden beim Neustart aktiviert.")
+            report(tr("Release {0} installed. Desktop and taskbar become active after a restart.", tag))
         else:
-            report(f"Release {tag} ist bereits aktuell.")
+            report(tr("Release {0} is already up to date.", tag))
     # Also usable independently of pacman when system package updates fail.
     subprocess.run(["/usr/bin/python", "-I", "/opt/saar-fighters/system/maintenance.py", "install"], check=True)
     subprocess.run(["/usr/bin/python", "-I", "/opt/saar-fighters/system/remove_tailscale.py"], check=True)
@@ -273,5 +277,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        report(f"Saar-Fighters-Update fehlgeschlagen: {error}")
+        report(tr("Update failed: {0}", error))
         sys.exit(1)

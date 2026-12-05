@@ -16,11 +16,14 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 for package in python-dbus-next qt6-translations upower libpulse git; do
     pacman -Q "$package" >/dev/null 2>&1 || pacman -S --needed --noconfirm "$package"
 done
-if ! locale -a | grep -qi '^de_DE.utf8$'; then
-    grep -qxF 'de_DE.UTF-8 UTF-8' /etc/locale.gen || printf '\nde_DE.UTF-8 UTF-8\n' >> /etc/locale.gen
+# The system language follows the club profile; without one it stays German.
+language=$(/usr/bin/python -I -c 'import sys; sys.path.append("/opt/saar-fighters/app"); import i18n; print(i18n.language())' 2>/dev/null || echo de)
+if [[ $language == en ]]; then system_locale=en_GB.UTF-8; else language=de system_locale=de_DE.UTF-8; fi
+if ! locale -a | grep -qi "^${system_locale%.UTF-8}.utf8$"; then
+    grep -qxF "$system_locale UTF-8" /etc/locale.gen || printf '\n%s UTF-8\n' "$system_locale" >> /etc/locale.gen
     locale-gen
 fi
-printf 'LANG=de_DE.UTF-8\n' > /etc/locale.conf
+printf 'LANG=%s\n' "$system_locale" > /etc/locale.conf
 # A club laptop must boot offline too. Keep time synchronization in the
 # background, without making the desktop wait for an NTP server.
 if [[ ${1:-} != --existing-arch ]]; then
@@ -100,11 +103,11 @@ EOF
 mkdir -p "$club/.local/state"
 touch "$club/.local/state/saar-profile-v1"
 fi
-cat > "$club/.config/plasma-localerc" <<'EOF'
+cat > "$club/.config/plasma-localerc" <<EOF
 [Formats]
-LANG=de_DE.UTF-8
+LANG=$system_locale
 [Translations]
-LANGUAGE=de
+LANGUAGE=$language
 EOF
 chown -R saar:saar "$club/.config" "$club/.local" "$club/Musik" "$club/Dokumente"
 # Authentication is explicit, including on distributions with different defaults.

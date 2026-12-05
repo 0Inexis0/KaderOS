@@ -7,6 +7,14 @@ import subprocess
 import sys
 import tempfile
 
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
+
 
 def run_upgrade(extra=()):
     command = ["pacman", *extra, "-Syu", "--needed", "--noconfirm", "git", "openssh", "kscreen", "powerdevil", "power-profiles-daemon", "systemsettings", "rtkit", "kwallet"]
@@ -26,7 +34,7 @@ def mirror_config(source):
     pattern = r"(?m)^\s*Include\s*=\s*/etc/pacman\.d/mirrorlist\s*$"
     result, count = re.subn(pattern, "Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch", source)
     if not count:
-        raise RuntimeError("Eigene Paketserver-Konfiguration: automatischer Serverwechsel nicht möglich.")
+        raise RuntimeError(tr("Custom package server configuration: automatic server switch not possible."))
     return result
 
 
@@ -36,7 +44,7 @@ def upgrade():
         return
     if not signature_error:
         raise RuntimeError("Paketupdate fehlgeschlagen. Siehe Ausgabe oben.")
-    print("Signaturprüfung fehlgeschlagen. Ein neuer Versuch lädt die Pakete von einem anderen Server in einen leeren Cache. Die Signaturprüfung bleibt aktiv.", flush=True)
+    print(tr("Signature check failed. A new attempt downloads the packages from another server into an empty cache. Signature checks stay active."), flush=True)
     config = mirror_config(Path("/etc/pacman.conf").read_text())
     with tempfile.TemporaryDirectory(prefix="saar-package-retry-", dir="/var/cache/pacman") as temporary:
         directory = Path(temporary)
@@ -47,12 +55,12 @@ def upgrade():
         cache.mkdir(mode=0o755)
         code, _ = run_upgrade(["--config", str(path), "--cachedir", str(cache), "-yy"])
     if code:
-        raise RuntimeError("Auch der neue Download wurde abgelehnt. Keine Signaturprüfung wurde umgangen.")
+        raise RuntimeError(tr("The new download was rejected as well. No signature check was bypassed."))
 
 
 if __name__ == "__main__":
     if sys.argv[1:] or os.geteuid() != 0:
-        raise SystemExit("Nur über die Update- oder Fernwartungsseite starten.")
+        raise SystemExit(tr("Only start from the update or remote support page."))
     try:
         upgrade()
     except Exception as error:

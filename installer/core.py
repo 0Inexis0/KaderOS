@@ -2,6 +2,16 @@
 import hashlib
 import json
 import subprocess
+import sys
+from pathlib import Path
+
+try:  # Messages in the club's language; English if that is unavailable.
+    sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
+    sys.path.append("/opt/saar-fighters/app")
+    from i18n import tr
+except Exception:  # noqa: BLE001 - messages must never stop maintenance
+    def tr(text, *values):
+        return text.format(*values) if values else text
 
 MIN_DISK_BYTES = 32_000_000_000
 
@@ -40,10 +50,10 @@ def validate_request(request, available):
     target = next((disk for disk in available if disk["path"] == request.get("disk")
                    and disk["identity"] == request.get("identity")), None)
     if not target:
-        raise ValueError("Das gewählte Laufwerk ist nicht mehr verfügbar oder wird verwendet. Bitte neu auswählen.")
+        raise ValueError(tr("The selected drive is no longer available or is in use. Please select again."))
     if request.get("confirm_erase") != target["identity"]:
-        raise ValueError("Das Löschen des ausgewählten Laufwerks wurde nicht bestätigt.")
+        raise ValueError(tr("Erasing the selected drive was not confirmed."))
     password = request.get("admin_password", "")
     if not isinstance(password, str) or not 10 <= len(password) <= 128 or any(c in password for c in "\n\r\0"):
-        raise ValueError("Das Wartungspasswort muss 10 bis 128 Zeichen enthalten, ohne Zeilenumbrüche.")
+        raise ValueError(tr("The maintenance password must have 10 to 128 characters, without line breaks."))
     return target
