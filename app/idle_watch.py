@@ -70,7 +70,7 @@ def watch():
 
         listeners = (C.c_void_p * 2)(C.cast(announced, C.c_void_p), C.cast(removed, C.c_void_p))
         if lib.wl_proxy_add_listener(registry, listeners, None) != 0 or lib.wl_display_roundtrip(display) < 0:
-            raise RuntimeError("Wayland-Registry nicht erreichbar")
+            raise RuntimeError("Wayland registry unreachable")
 
         def bind(interface, maximum):
             name, offered = globals_found[interface.name]

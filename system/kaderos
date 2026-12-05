@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# KaderOS maintenance from a terminal or over SSH, also when the desktop is broken.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+state=/var/lib/saar-fighters-update
+usage() {
+    cat <<'TEXT'
+Usage: kaderos COMMAND
+
+  status    Show the installed version, the last update and automatic rollbacks
+  update    Install the newest release and update all packages and apps
+  restore   Go back to the desktop that was installed before the last update
+  repair    Download a fresh updater from GitHub and reinstall the newest release
+  logs      Show the latest messages of the club desktop
+TEXT
+}
+root() {
+    if [[ $EUID == 0 ]]; then "$@"; else sudo "$@"; fi
+}
+case "${1:-}" in
+    status)
+        [[ $# == 1 ]] || { usage; exit 1; }
+        echo "Release:   $(cat "$state/current-tag" 2>/dev/null || echo unknown)"
+        echo "Revision:  $(cat /opt/saar-fighters/.revision 2>/dev/null || echo unknown)"
+        echo "Updated:   $(cat /var/lib/saar-last-update 2>/dev/null || echo never)"
+        if [[ -e $state/pending-health.json ]]; then
+            echo "Check:     waiting for the new desktop to start after the restart"
+        fi
+        if [[ -e /var/lib/saar-fighters/auto-rollback.json ]]; then
+            echo "Rollback:  $(cat /var/lib/saar-fighters/auto-rollback.json)"
+        fi
+        if [[ -e /opt/saar-fighters/.surface-restored.json ]]; then
+            echo "Restored:  $(cat /opt/saar-fighters/.surface-restored.json)"
+        fi
+        ;;
+    update)
+        [[ $# == 1 ]] || { usage; exit 1; }
+        root /usr/local/libexec/saar-update ;;
+    restore)
+        [[ $# == 1 ]] || { usage; exit 1; }
+        root /usr/local/libexec/saar-maintenance restore-previous ;;
+    repair)
+        [[ $# == 1 ]] || { usage; exit 1; }
+        root /usr/local/libexec/saar-repair ;;
+    logs)
+        [[ $# == 1 ]] || { usage; exit 1; }
+        journalctl --no-pager -n 80 _UID="$(id -u saar)" 2>/dev/null \
+            || root journalctl --no-pager -n 80 _UID="$(id -u saar)" ;;
+    *)
+        usage
+        [[ ${1:-} == help || ${1:-} == --help ]] ;;
+esac

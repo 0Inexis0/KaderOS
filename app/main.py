@@ -32,6 +32,7 @@ from notification_window import NotificationsDialog
 from notification_bridge import NotificationBridge
 from system_status import snapshot as system_snapshot
 import club_profile
+import health
 from i18n import tr
 import i18n
 
@@ -1400,6 +1401,8 @@ def main():
         window.show()
     else:
         window.showMaximized()
+        # Confirms a working desktop to the update guard after an update.
+        QTimer.singleShot(health.DELAY_MS, health.confirm)
     if args.screenshot:
         def capture():
             args.screenshot.parent.mkdir(parents=True, exist_ok=True)

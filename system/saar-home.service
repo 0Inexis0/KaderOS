@@ -1,5 +1,5 @@
 [Unit]
-Description=Saar-Fighters Startseite
+Description=KaderOS club home screen
 PartOf=graphical-session.target
 After=plasma-plasmashell.service
 

@@ -56,11 +56,49 @@ If a file exchange fails, files already replaced are restored. After a power
 loss or a failed rollback a maintenance marker stays in place, and further
 changes are blocked until an administrator has checked the state.
 
+## Automatic rollback
+
+After a desktop update the updater leaves
+`/var/lib/saar-fighters-update/pending-health.json`. After the next start the
+club desktop confirms itself by writing its revision to
+`~/.local/state/kaderos/healthy` once it has been on screen for 30 seconds.
+`saar-update-guard.service` waits for that. Only time with an active club
+session counts, so a computer that is switched off early is checked again at its
+next start. Without a confirmation after five minutes of session time, the guard
+restores the previous desktop, restarts the home screen and writes
+`/var/lib/saar-fighters/auto-rollback.json`. That release is then skipped
+(`rejected.json`) until a newer release is published. System packages and
+personal data are never touched. Updates of Linux packages and apps continue
+as normal.
+
+Every new updater must pass `--self-test` before it is installed, so a release
+whose updater does not even start can never replace a working one.
+
+## From a terminal or over SSH
+
+The `kaderos` command works without the desktop:
+
+```bash
+kaderos status    # installed release, last update, rollbacks
+kaderos update    # same as the update button
+kaderos restore   # back to the desktop before the last update
+kaderos repair    # fresh updater from GitHub, reinstall the newest release
+kaderos logs      # latest messages of the club desktop
+```
+
+Over SSH with the support key, `update`, `restore` and `repair` need no club
+password; sudo only allows exactly these commands without arguments. Locally,
+the maintenance password is asked. `repair` downloads `update_custom.py` of the
+newest published release from GitHub, checks it with `--self-test`, reinstalls
+that release even if it is already installed or was rolled back, and then runs
+the full update. It keeps the older restore point. Releases before v0.4.0 cannot
+repair yet.
+
 ## If the home screen no longer starts
 
-The separate entry **Saar-Fighters Wartung** (maintenance) is installed outside
+The separate entry **KaderOS maintenance** (German: KaderOS Wartung) is installed outside
 the desktop and kept during a restore. Open it through the KDE application
-search, usually `Alt` + `Space`, and search for "Wartung". It works like the
+search, usually `Alt` + `Space`, and search for "maintenance" or "Wartung". It works like the
 settings pages. This does not replace repairing a Linux system that no longer
 boots.
 

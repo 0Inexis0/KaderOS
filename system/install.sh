@@ -57,7 +57,9 @@ club=/home/saar
 install -d -o saar -g saar "$club/.config/autostart" \
     "$club/.config/systemd/user/plasma-workspace.target.wants" \
     "$club/.local/share" "$club/Musik" "$club/Dokumente"
-install -m644 "$root/system/saar-home.service" "$club/.config/systemd/user/saar-home.service"
+sed -e "s/LANGUAGE=de$/LANGUAGE=$language/" -e "s/=de_DE.UTF-8$/=$system_locale/" \
+    "$root/system/saar-home.service" > "$club/.config/systemd/user/saar-home.service"
+chmod 644 "$club/.config/systemd/user/saar-home.service"
 ln -sf ../saar-home.service "$club/.config/systemd/user/plasma-workspace.target.wants/saar-home.service"
 cat > "$club/.config/autostart/saar-layout.desktop" <<'EOF'
 [Desktop Entry]

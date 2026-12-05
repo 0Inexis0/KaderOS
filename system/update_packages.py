@@ -43,7 +43,7 @@ def upgrade():
     if code == 0:
         return
     if not signature_error:
-        raise RuntimeError("Paketupdate fehlgeschlagen. Siehe Ausgabe oben.")
+        raise RuntimeError(tr("Package update failed. See the output above."))
     print(tr("Signature check failed. A new attempt downloads the packages from another server into an empty cache. Signature checks stay active."), flush=True)
     config = mirror_config(Path("/etc/pacman.conf").read_text())
     with tempfile.TemporaryDirectory(prefix="saar-package-retry-", dir="/var/cache/pacman") as temporary:
@@ -64,5 +64,5 @@ if __name__ == "__main__":
     try:
         upgrade()
     except Exception as error:
-        print(f"Systemupdate fehlgeschlagen: {error}", flush=True)
+        print(tr("System update failed: {0}", error), flush=True)
         sys.exit(1)

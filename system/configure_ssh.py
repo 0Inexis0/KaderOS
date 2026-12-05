@@ -19,7 +19,12 @@ except Exception:  # noqa: BLE001 - messages must never stop maintenance
 
 SERVICE = "saar-sshd.service"
 NETWORKS = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"))
-SUDOERS = 'wartung ALL=(root) NOPASSWD: /usr/local/libexec/saar-diagnose-firefox ""\n'
+# Remote maintenance with the support key needs no club password for these
+# fixed commands. sudo matches the arguments exactly.
+SUDOERS = ('wartung ALL=(root) NOPASSWD: /usr/local/libexec/saar-diagnose-firefox ""\n'
+           'wartung ALL=(root) NOPASSWD: /usr/local/libexec/saar-update ""\n'
+           'wartung ALL=(root) NOPASSWD: /usr/local/libexec/saar-repair ""\n'
+           'wartung ALL=(root) NOPASSWD: /usr/local/libexec/saar-maintenance restore-previous\n')
 
 
 def public_key(text):
@@ -150,7 +155,7 @@ def main():
         subprocess.run(["/usr/bin/python", "-I", "/opt/saar-fighters/system/maintenance.py", "install"], check=True)
         configure()
     except Exception as error:
-        print(f"SSH-Einrichtung fehlgeschlagen: {error}", file=sys.stderr)
+        print(tr("SSH setup failed: {0}", error), file=sys.stderr)
         raise SystemExit(1) from error
 
 

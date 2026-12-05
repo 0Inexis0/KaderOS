@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Rescue path when the installed updater itself is damaged: download the updater
+# of the newest published release, reinstall that release, then run the normal
+# full update. Started by "kaderos repair"; never takes arguments.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+[[ $# == 0 && $EUID == 0 ]] || { echo "Start with: kaderos repair"; exit 1; }
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
+release_url=$(curl -fsSL --proto '=https' -o /dev/null -w '%{url_effective}' https://github.com/0Inexis0/KaderOS/releases/latest)
+tag=${release_url##*/}
+[[ $tag =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] || { echo "No valid KaderOS release found on GitHub."; exit 1; }
+stage=$(mktemp -d /run/kaderos-repair.XXXXXX)
+trap 'rm -rf -- "$stage"' EXIT
+echo "Repairing with KaderOS $tag …"
+curl -fsSL --proto '=https' "https://raw.githubusercontent.com/0Inexis0/KaderOS/$tag/system/update_custom.py" \
+    -o "$stage/update_custom.py"
+/usr/bin/python -I "$stage/update_custom.py" --self-test >/dev/null 2>&1 \
+    || { echo "Release $tag cannot repair yet. Please use: kaderos update"; exit 1; }
+(
+    exec 9>/run/saar-fighters-update.lock
+    flock -n 9 || { echo "Another update is already running."; exit 1; }
+    /usr/bin/python -I "$stage/update_custom.py" --repair
+)
+# The release now provides a fresh update helper; finish with the full update.
+exec /usr/local/libexec/saar-update

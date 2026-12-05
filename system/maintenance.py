@@ -38,6 +38,15 @@ TOOLS = (
     ("system/de.saarfighters.maintenance.policy", "usr/share/polkit-1/actions/de.saarfighters.maintenance.policy", 0o644),
     ("system/de.saarfighters.Maintenance.desktop", "usr/share/applications/de.saarfighters.Maintenance.desktop", 0o644),
 )
+# Rescue tools for a broken desktop or updater; installed when present so that
+# a restored older desktop keeps them.
+RESCUE = (
+    ("system/update_guard.py", "usr/local/libexec/saar-update-guard.py", 0o755),
+    ("system/saar-update-guard.service", "etc/systemd/system/saar-update-guard.service", 0o644),
+    ("system/saar-repair", "usr/local/libexec/saar-repair", 0o755),
+    ("system/kaderos", "usr/local/bin/kaderos", 0o755),
+)
+GUARD_LINK = "etc/systemd/system/graphical.target.wants/saar-update-guard.service"
 
 
 def read_json(path):
@@ -138,7 +147,7 @@ def refresh(root=Path("/")):
         if (state / "recovery.json").exists():
             data["reason"] = tr("An interrupted operation must be checked by an administrator first.")
         elif restored.get("backup_id") == identity:
-            data["reason"] = "Diese Sicherung wurde bereits wiederhergestellt."
+            data["reason"] = tr("This backup has already been restored.")
         else:
             data.update(available=True, reason="", backup_id=identity)
     except (OSError, ValueError, SyntaxError, RuntimeError, ET.ParseError):
@@ -162,6 +171,14 @@ def install_tools(root=Path("/")):
                 and (root / destination).is_file()):
             continue
         atomic_write(root / destination, (project / source).read_bytes(), mode)
+    for source, destination, mode in RESCUE:
+        if (project / source).is_file():
+            atomic_write(root / destination, (project / source).read_bytes(), mode)
+    link = root / GUARD_LINK
+    if (root / "etc/systemd/system/saar-update-guard.service").is_file() and not link.is_symlink():
+        link.parent.mkdir(parents=True, exist_ok=True)
+        link.unlink(missing_ok=True)
+        link.symlink_to("/etc/systemd/system/saar-update-guard.service")
     return refresh(root)
 
 
@@ -179,12 +196,12 @@ def restore_surface(root=Path("/"), expected=None):
     if (root / "etc/saar-live").exists():
         raise RuntimeError(tr("Restoring is only possible on an installed computer."))
     if (state / "recovery.json").exists():
-        raise RuntimeError("Ein vorheriger Vorgang wurde unterbrochen. Administration erforderlich.")
+        raise RuntimeError(tr("An earlier operation was interrupted. An administrator must check it."))
     identity = validate_surface(source)
     if expected is not None and expected != identity:
         raise RuntimeError(tr("The backup has changed. Please reload the status."))
     if read_json(project / ".surface-restored.json").get("backup_id") == identity:
-        raise RuntimeError("Diese Sicherung wurde bereits wiederhergestellt.")
+        raise RuntimeError(tr("This backup has already been restored."))
     records, committed = [], []
     journal = state / "recovery.json"
     marker = project / ".surface-restored.json"
@@ -278,11 +295,11 @@ def set_ssh(enabled, root=Path("/"), run=command):
         raise RuntimeError(tr("Remote support is off in the live system."))
     marker = root / "etc/saar-fighters/ssh/disabled"
     if not enabled:
-        atomic_write(marker, b"Disabled in Saar-Fighters settings\n")
+        atomic_write(marker, b"Disabled in the club settings\n")
         result = run(["systemctl", "disable", "--now", "saar-sshd.service"])
         if result.returncode:
             raise RuntimeError(tr("Remote support could not be stopped."))
-        print("Fernwartung ausgeschaltet. Diese Einstellung bleibt bei Updates erhalten.")
+        print(tr("Remote support switched off. This setting is kept during updates."))
     else:
         old = marker.read_bytes() if marker.exists() else None
         marker.unlink(missing_ok=True)
@@ -295,13 +312,13 @@ def set_ssh(enabled, root=Path("/"), run=command):
                 atomic_write(marker, old)
                 run(["systemctl", "disable", "--now", "saar-sshd.service"])
             raise
-        print("Fernwartung eingeschaltet.")
+        print(tr("Remote support switched on."))
 
 
 def main():
     args = sys.argv[1:]
-    if not args or args[0] not in ("status", "install", "restore", "enable-ssh", "disable-ssh",
-                                 "install-remote"):
+    if not args or args[0] not in ("status", "install", "restore", "restore-previous", "enable-ssh",
+                                 "disable-ssh", "install-remote"):
         raise SystemExit(tr("Maintenance action not allowed"))
     action = args[0]
     if action == "restore":
@@ -322,6 +339,9 @@ def main():
             subprocess.run(["/usr/bin/python", "-I", "/opt/saar-fighters/system/configure_browser.py"], check=True)
     elif action == "restore":
         restore_surface(expected=args[1])
+    elif action == "restore-previous":
+        # For the terminal: restores the backup that the status shows.
+        restore_surface()
     elif action == "install-remote":
         install_remote()
     else:
@@ -332,5 +352,5 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as error:
-        print(f"Wartung fehlgeschlagen: {error}", file=sys.stderr)
+        print(tr("Maintenance failed: {0}", error), file=sys.stderr)
         sys.exit(1)

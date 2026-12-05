@@ -1,0 +1,11 @@
+[Unit]
+Description=KaderOS: restore the previous desktop if an update does not start
+After=graphical.target systemd-user-sessions.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python -I /usr/local/libexec/saar-update-guard.py
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=graphical.target

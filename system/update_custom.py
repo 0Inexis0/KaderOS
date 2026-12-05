@@ -42,6 +42,8 @@ INTEGRATIONS = (
     ("system/plasmoid", "usr/share/plasma/plasmoids/de.saarfighters.home", None),
     ("system/desktoptheme/saar-olive", "usr/share/plasma/desktoptheme/saar-olive", None),
 )
+# Shell scripts without a .sh suffix that are syntax-checked before installing.
+SHELL_SCRIPTS = ("saar-update", "saar-install", "saar-maintenance", "saar-repair", "kaderos")
 REQUIRED = (
     "app/notification_window.py", "app/notification_bridge.py", "app/notification_watch.py",
     "system/configure_wallet.py",
@@ -140,8 +142,14 @@ def validate_checkout(checkout):
                 json.loads(path.read_text())
             elif path.suffix in (".svg", ".policy"):
                 ET.parse(path)
-            elif path.suffix == ".sh" or path.name in ("saar-update", "saar-install", "saar-maintenance"):
+            elif path.suffix == ".sh" or path.name in SHELL_SCRIPTS:
                 subprocess.run(["bash", "-n", str(path)], check=True, timeout=10)
+    # The new updater must at least start, or no later release could repair it.
+    updater = checkout / "system/update_custom.py"
+    result = subprocess.run([sys.executable, "-I", str(updater), "--self-test"], capture_output=True,
+                            text=True, timeout=60, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+    if result.returncode != 0 or result.stdout.strip() != "self-test ok":
+        raise RuntimeError(tr("The new updater does not start. The desktop was not changed."))
 
 
 def remove(path):
@@ -161,7 +169,7 @@ def copy(source, target, mode=None):
         target.chmod(mode or 0o644)
 
 
-def install_checkout(checkout, revision, root=Path("/")):
+def install_checkout(checkout, revision, root=Path("/"), force=False):
     """Stage all replacements before touching installed files; rollback on error."""
     state = root / "var/lib/saar-fighters-update"
     state.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -174,8 +182,8 @@ def install_checkout(checkout, revision, root=Path("/")):
     if not project.is_dir() or project.is_symlink():
         raise RuntimeError(tr("The installed club desktop is missing or not a folder"))
     version_file = project / ".revision"
-    if (version_file.is_file() and version_file.read_text().strip() == revision
-            and not (project / ".surface-restored.json").exists()):
+    same_revision = version_file.is_file() and version_file.read_text().strip() == revision
+    if not force and same_revision and not (project / ".surface-restored.json").exists():
         return False
     with tempfile.TemporaryDirectory(prefix="prepare-", dir=state) as temp:
         payload = Path(temp) / "project"
@@ -194,7 +202,7 @@ def install_checkout(checkout, revision, root=Path("/")):
                 staged = target.with_name(target.name + ".saar-new")
                 backup = target.with_name(target.name + ".saar-previous")
                 if staged.exists() or backup.exists() or staged.is_symlink() or backup.is_symlink():
-                    raise RuntimeError(f"Unbereinigtes Update bei {target}")
+                    raise RuntimeError(tr("Unfinished update at {0}", target))
                 if target.is_symlink():
                     raise RuntimeError(tr("Unexpected link: {0}", target))
                 records.append((target, staged, backup, target.exists()))
@@ -229,8 +237,12 @@ def install_checkout(checkout, revision, root=Path("/")):
         # Retain the previous project before deleting any transaction backups.
         # A cleanup failure keeps recovery.json, so the next update stops safely.
         previous = state / "previous"
-        remove(previous)
-        previous_new.rename(previous)
+        if same_revision and previous.exists():
+            # A repair reinstalls the same version; keep the older restore point.
+            remove(previous_new)
+        else:
+            remove(previous)
+            previous_new.rename(previous)
         (state / "current-revision").write_text(revision + "\n")
         for _, staged, backup, _ in records:
             remove(backup)
@@ -239,10 +251,36 @@ def install_checkout(checkout, revision, root=Path("/")):
     return True
 
 
+def state_dir(root=Path("/")):
+    return root / "var/lib/saar-fighters-update"
+
+
+def rejected_revision(root=Path("/")):
+    """Revision that the update guard rolled back because the desktop did not start."""
+    try:
+        return json.loads((state_dir(root) / "rejected.json").read_text()).get("revision")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def mark_pending(tag, revision, root=Path("/")):
+    """Ask the update guard to confirm that the new desktop starts after the restart."""
+    path = state_dir(root) / "pending-health.json"
+    path.write_text(json.dumps({"tag": tag, "revision": revision}) + "\n")
+    (state_dir(root) / "current-tag").write_text(tag + "\n")
+
+
 def main():
-    if sys.argv[1:] not in ([], ["--check"]):
+    if sys.argv[1:] == ["--self-test"]:
+        # Called on the downloaded updater before anything is installed.
+        print("self-test ok")
+        return
+    if sys.argv[1:] not in ([], ["--check"], ["--repair"]):
         raise SystemExit(tr("Only start through the update button."))
     check_only = sys.argv[1:] == ["--check"]
+    # A repair reinstalls the newest release even if it is already installed or
+    # was rolled back, for example after files were damaged.
+    repair = sys.argv[1:] == ["--repair"]
     if not check_only and os.geteuid() != 0:
         raise SystemExit(tr("Administrator approval required."))
     report(tr("Looking for the newest version on GitHub …"))
@@ -261,8 +299,17 @@ def main():
             if check_only:
                 report(tr("Check successful. Nothing was installed."))
                 return
-            installed = install_checkout(checkout, revision)
-        if installed:
+            if revision == rejected_revision() and not repair:
+                installed = None
+            else:
+                installed = install_checkout(checkout, revision, force=repair)
+        if installed is None:
+            report(tr("Release {0} was rolled back automatically because the desktop did not start with it. "
+                      "The desktop stays on the previous version until a fixed release is published.", tag))
+        elif installed:
+            if repair:
+                (state_dir() / "rejected.json").unlink(missing_ok=True)
+            mark_pending(tag, revision)
             report(tr("Release {0} installed. Desktop and taskbar become active after a restart.", tag))
         else:
             report(tr("Release {0} is already up to date.", tag))
