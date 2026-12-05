@@ -93,7 +93,7 @@ def pair(root=Path("/"), run=command, sleep=time.sleep, wait=45):
     # own and this helper only reads the login link.
     run(["systemctl", "stop", LOGIN_UNIT + ".service"])
     run(["systemd-run", "--unit", LOGIN_UNIT, "--collect", "--property=RuntimeMaxSec=3600",
-         "/usr/bin/tailscale", "up", "--reset", "--hostname", hostname(), "--accept-dns=false",
+         "/usr/bin/tailscale", "up", "--reset", "--ssh", "--hostname", hostname(), "--accept-dns=false",
          "--accept-routes=false"], check=True)
     for _ in range(wait):
         current = tailscale_status(run)

@@ -14,6 +14,7 @@ try:  # Messages in the club's language; English if that is unavailable.
     sys.path.append(str(Path(__file__).resolve().parents[1] / "app"))
     sys.path.append("/opt/saar-fighters/app")
     from i18n import tr
+    import club_profile
 except Exception:  # noqa: BLE001 - messages must never stop maintenance
     def tr(text, *values):
         return text.format(*values) if values else text
@@ -70,6 +71,22 @@ def sshd_config(root, source):
     return text.encode()
 
 
+def maintainer_key(root, source):
+    """The SSH key that may log in, or None.
+
+    A club can place its own maintainer's key in
+    /etc/saar-fighters/ssh/maintainer_ed25519.pub. The project's support key in
+    the repository belongs to the Saar-Fighters maintainer and is only used on
+    their computers, never on other clubs' computers.
+    """
+    own = root / "etc/saar-fighters/ssh/maintainer_ed25519.pub"
+    if own.is_file() and not own.is_symlink():
+        return public_key(own.read_text(encoding="utf-8"))
+    if club_profile.load(root / "etc/saar-fighters").legacy:
+        return public_key((source / "ssh/support_ed25519.pub").read_text(encoding="utf-8"))
+    return None
+
+
 def configure(root=Path("/"), command=run):
     if (root / "etc/saar-live").exists():
         print(tr("SSH remote support stays off in the live system."), flush=True)
@@ -83,7 +100,13 @@ def configure(root=Path("/"), command=run):
         return False
     command(["id", "wartung"])
     source = root / "opt/saar-fighters/system"
-    key = public_key((source / "ssh/support_ed25519.pub").read_text(encoding="utf-8"))
+    key = maintainer_key(root, source)
+    if key is None:
+        command(["systemctl", "disable", "--now", SERVICE])
+        (directory / "authorized_keys").unlink(missing_ok=True)
+        print(tr("SSH on the local network needs a maintainer key. Help over the internet works without one."),
+              flush=True)
+        return False
     directory.mkdir(parents=True, exist_ok=True, mode=0o755)
     # sshd drops privileges when checking authorized_keys; all users may read the
     # public key, but only root may replace it. The host private key stays 0600.

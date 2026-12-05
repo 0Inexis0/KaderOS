@@ -260,6 +260,9 @@ class MaintenancePage(QDialog):
             if not ssh.get("installed", True):
                 self.summary.setText(tr("Not set up yet"))
                 self.details.setText(tr("Please run the system update first."))
+            elif not ssh.get("has_key", True) and not active:
+                self.summary.setText(tr("Off: no maintainer key on this computer"))
+                self.action.setEnabled(False)
             self.show_internet(data)
         else:
             surface = data.get("surface", {})

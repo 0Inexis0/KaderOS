@@ -291,7 +291,8 @@ def status(root=Path("/"), run=command):
     result = {"surface": read_json(root / "var/lib/saar-fighters/surface-status.json"),
               "live": (root / "etc/saar-live").exists(), "ssh": {"state": "unknown", "addresses": [],
               "installed": (root / "usr/bin/ssh-keygen").is_file() and (root / "usr/bin/sshd").is_file(),
-              "disabled": (root / "etc/saar-fighters/ssh/disabled").exists()}}
+              "disabled": (root / "etc/saar-fighters/ssh/disabled").exists(),
+              "has_key": (root / "etc/saar-fighters/ssh/authorized_keys").is_file()}}
     try:
         check = run(["systemctl", "show", "saar-sshd.service", "--property=ActiveState", "--value"])
         if check.returncode == 0:

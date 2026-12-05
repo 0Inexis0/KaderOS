@@ -1,9 +1,18 @@
 # SSH remote support
 
 The system update installs OpenSSH and sets up a separate service
-`saar-sshd.service` on port **2222**. Login is as `wartung` with the private key
-that belongs to the public key in `system/ssh/support_ed25519.pub`. Password
-login and root login are disabled.
+`saar-sshd.service` on port **2222**. Login is as `wartung` with a maintainer
+key only; password login and root login are disabled.
+
+Which key may log in:
+
+- `/etc/saar-fighters/ssh/maintainer_ed25519.pub`, if the club's maintainer put
+  their own public key there;
+- otherwise, only on the original Saar-Fighters computers, the project support
+  key `system/ssh/support_ed25519.pub`.
+
+Other clubs never get the project support key. Without a maintainer key, SSH
+on the local network stays off; help over the internet works without one.
 
 ## Help over the internet (Tailscale)
 
@@ -14,13 +23,16 @@ maintainer opens it and signs in with their own Tailscale account; the computer
 then joins the maintainer's tailnet as `kaderos-<club-name>`. No key or secret is
 stored in the repository or on the computer before that.
 
-While paired, SSH on port 2222 also accepts the tailnet range `100.64.0.0/10`,
-still only with the support key:
+Pairing turns on Tailscale SSH, so the maintainer needs no key on the club
+computer; the tailnet decides who may log in:
 
 ```sh
-ssh -p 2222 wartung@kaderos-club-name      # with MagicDNS, or the 100.x address
-sudo kaderos update                         # no club password needed over SSH
+tailscale ssh wartung@kaderos-club-name    # or the 100.x address
+sudo kaderos update                        # no club password needed
 ```
+
+While paired, `saar-sshd` on port 2222 also accepts the tailnet range
+`100.64.0.0/10` for a maintainer key, if there is one.
 
 **Stop help** logs out, stops Tailscale and removes the range again. Updates
 keep a pairing (`/etc/saar-fighters/remote/tailscale-paired`) and stop

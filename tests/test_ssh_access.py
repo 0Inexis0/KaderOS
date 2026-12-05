@@ -56,6 +56,19 @@ class SSHAccessTests(unittest.TestCase):
         self.assertEqual((key.parent / "authorized_keys").read_text(),
                          ssh.public_key((PROJECT / "system/ssh/support_ed25519.pub").read_text()))
 
+    def test_other_clubs_never_get_the_project_support_key(self):
+        profile = self.root / "etc/saar-fighters"
+        profile.mkdir(parents=True)
+        (profile / "club.json").write_text('{"version": 1, "name": "TSV Musterstadt"}')
+        self.assertFalse(ssh.configure(self.root, self.command))
+        self.assertIn(["systemctl", "disable", "--now", ssh.SERVICE], self.calls)
+        self.assertFalse((profile / "ssh/authorized_keys").exists())
+        own = (PROJECT / "system/ssh/support_ed25519.pub").read_text().replace(" saar", " club")
+        (profile / "ssh").mkdir(exist_ok=True)
+        (profile / "ssh/maintainer_ed25519.pub").write_text(own)
+        self.assertTrue(ssh.configure(self.root, self.command))
+        self.assertEqual((profile / "ssh/authorized_keys").read_text(), ssh.public_key(own))
+
     def test_live_environment_never_enables_ssh(self):
         (self.root / "etc").mkdir()
         (self.root / "etc/saar-live").touch()
