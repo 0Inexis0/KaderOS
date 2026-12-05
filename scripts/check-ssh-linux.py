@@ -15,8 +15,8 @@ import time
 PROJECT = Path(__file__).resolve().parents[1]
 
 
-def run(*args, check=True, **kwargs):
-    return subprocess.run(args, check=check, capture_output=True, text=True, timeout=60, **kwargs)
+def run(*args, check=True, timeout=60, **kwargs):
+    return subprocess.run(args, check=check, capture_output=True, text=True, timeout=timeout, **kwargs)
 
 
 def main():
@@ -54,7 +54,8 @@ def main():
         sshd = shutil.which("sshd")
         Path("/run/sshd").mkdir(exist_ok=True)
         try:
-            run("useradd", "--no-log-init", "--create-home", "--shell", "/bin/sh", username)
+            # useradd sometimes waits minutes for the runner's account database.
+            run("useradd", "--no-log-init", "--create-home", "--shell", "/bin/sh", username, timeout=300)
             created = True
             run("chpasswd", input=username + ":" + secrets.token_urlsafe(32) + "\n")
             def command(args):
