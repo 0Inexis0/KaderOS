@@ -116,6 +116,25 @@ jobs:
           cp "$out/flatpak-packages.txt" "$out/github/kaderos-flatpak-packages.txt"
           ls -la "$out/github"
           cat "$out/github/SHA256SUMS"
+      - name: Boot the ISO in a VM and check the live desktop
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-x86 ovmf
+          # Let the runner user use KVM.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          iso=$(ls /kaderos/build/out/*.iso)
+          python3 scripts/smoke-test-iso.py "$iso" --out smoke --firmware uefi
+          python3 scripts/smoke-test-iso.py "$iso" --out smoke --firmware bios
+      - name: Keep the VM check results
+        if: always() && steps.plan.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaderos-iso-check
+          path: smoke
+          retention-days: 14
       - name: Attach the ISO to the release
         if: steps.plan.outputs.build == 'true' && github.event_name != 'workflow_dispatch'
         env:

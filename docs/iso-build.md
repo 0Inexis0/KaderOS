@@ -20,6 +20,14 @@ checksum. The parts, checksums, package lists and helpers are attached to the
 release about an hour after publishing. `download-iso.sh` is uploaded last; a
 release that has it has a complete ISO.
 
+Before anything is attached, `scripts/smoke-test-iso.py` boots the ISO with
+UEFI and with BIOS in QEMU on the runner and checks the live system through the
+guest agent: login manager, club session and home screen, neutral English
+profile, `kaderos` command, update guard, Tailscale off, Spotify, Brave and
+RustDesk, installer and no failed units. A failed check stops the release
+upload. Results, warnings from the journal and a screenshot of each boot are
+kept as the `kaderos-iso-check` artifact.
+
 *Actions → Release → Run workflow* makes a test ISO with version
 `0.0.0-test`. It is kept as a workflow artifact for three days and never
 touches a release.
