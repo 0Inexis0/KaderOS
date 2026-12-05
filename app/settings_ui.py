@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QFrame, QWidget, QLabel, QVBoxLayout, QHBoxLayout
                               QBoxLayout)
 import shiboken6
 from i18n import tr
+import theme
 
 
 SOFT_STYLE = """
@@ -146,19 +147,19 @@ class AudioCheckBox(QCheckBox):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setOpacity(1 if self.isEnabled() else .4)
         rect = QRectF(2, (self.height() - 22) / 2, 22, 22)
-        painter.setPen(QPen(QColor("#c3d6a2" if self.isChecked() else "#59644e"), 1))
-        painter.setBrush(QColor("#c3d6a2" if self.isChecked() else "#191e18"))
+        painter.setPen(QPen(theme.qcolor("#c3d6a2" if self.isChecked() else "#59644e"), 1))
+        painter.setBrush(theme.qcolor("#c3d6a2" if self.isChecked() else "#191e18"))
         painter.drawRoundedRect(rect, 6, 6)
         if self.isChecked():
-            painter.setPen(QPen(QColor("#202b18"), 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            painter.setPen(QPen(theme.qcolor("#202b18"), 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             y = self.height() // 2
             painter.drawLine(7, y, 11, y + 4)
             painter.drawLine(11, y + 4, 19, y - 5)
         if self.hasFocus():
-            painter.setPen(QPen(QColor("#f4f7ed"), 1))
+            painter.setPen(QPen(theme.qcolor("#f4f7ed"), 1))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(rect.adjusted(-1, -1, 1, 1), 7, 7)
-        painter.setPen(QColor("#f1f4eb"))
+        painter.setPen(theme.qcolor("#f1f4eb"))
         painter.drawText(self.rect().adjusted(35, 0, -2, 0), Qt.AlignmentFlag.AlignVCenter,
                          painter.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, max(1, self.width() - 37)))
 
@@ -195,14 +196,14 @@ class SoftListDelegate(QStyledItemDelegate):
         rect = option.rect.adjusted(3, 2, -3, -2)
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#414b34" if selected else "#272e24"))
+        painter.setBrush(theme.qcolor("#414b34" if selected else "#272e24"))
         painter.drawRoundedRect(QRectF(rect), 11, 11)
         lines = str(index.data() or "").split("\n", 1)
         font = QFont(option.font)
         font.setPixelSize(14)
         font.setWeight(QFont.Weight.Medium)
         painter.setFont(font)
-        painter.setPen(QColor("#f1f4eb"))
+        painter.setPen(theme.qcolor("#f1f4eb"))
         title_rect = rect.adjusted(16, 10, -34, -10)
         title_rect.setHeight(24 if len(lines) > 1 else title_rect.height())
         painter.drawText(title_rect, Qt.AlignmentFlag.AlignVCenter,
@@ -211,17 +212,17 @@ class SoftListDelegate(QStyledItemDelegate):
             font.setPixelSize(12)
             font.setWeight(QFont.Weight.Normal)
             painter.setFont(font)
-            painter.setPen(QColor("#aebba3"))
+            painter.setPen(theme.qcolor("#aebba3"))
             detail_rect = rect.adjusted(16, 34, -34, -8)
             painter.drawText(detail_rect, Qt.AlignmentFlag.AlignVCenter,
                              painter.fontMetrics().elidedText(lines[1], Qt.TextElideMode.ElideRight, detail_rect.width()))
         if selected:
-            painter.setPen(QPen(QColor("#c3d6a2"), 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+            painter.setPen(QPen(theme.qcolor("#c3d6a2"), 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
             x, y = rect.right() - 17, rect.center().y()
             painter.drawLine(x - 5, y, x - 1, y + 4)
             painter.drawLine(x - 1, y + 4, x + 7, y - 5)
         if option.state & QStyle.StateFlag.State_HasFocus:
-            painter.setPen(QPen(QColor("#c3d6a2"), 1))
+            painter.setPen(QPen(theme.qcolor("#c3d6a2"), 1))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(QRectF(rect).adjusted(1, 1, -1, -1), 11, 11)
         painter.restore()
@@ -232,7 +233,7 @@ class AudioListDelegate(QStyledItemDelegate):
     def paint(self, painter, option, index):
         if index.row() < index.model().rowCount() - 1:
             painter.save()
-            painter.setPen(QColor("#3c4736"))
+            painter.setPen(theme.qcolor("#3c4736"))
             painter.drawLine(option.rect.left() + 16, option.rect.bottom(),
                              option.rect.right() - 16, option.rect.bottom())
             painter.restore()
@@ -280,21 +281,21 @@ class DisplayPreview(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         width = min(210, self.width() - 20)
         monitor = QRectF((self.width() - width) / 2, 5, width, 116)
-        painter.setPen(QPen(QColor("#414b34"), 6))
+        painter.setPen(QPen(theme.qcolor("#414b34"), 6))
         gradient = QLinearGradient(monitor.topLeft(), monitor.bottomRight())
-        gradient.setColorAt(0, QColor("#687b52"))
-        gradient.setColorAt(1, QColor("#253323"))
+        gradient.setColorAt(0, theme.qcolor("#687b52"))
+        gradient.setColorAt(1, theme.qcolor("#253323"))
         painter.setBrush(gradient)
         painter.drawRoundedRect(monitor, 10, 10)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(0, 0, 0, int((100 - self.slider.value()) * 1.4)))
         painter.drawRoundedRect(monitor.adjusted(3, 3, -3, -3), 7, 7)
-        painter.setPen(QColor("#f1f4eb"))
+        painter.setPen(theme.qcolor("#f1f4eb"))
         font = painter.font()
         font.setPixelSize(12)
         painter.setFont(font)
         painter.drawText(monitor, Qt.AlignmentFlag.AlignCenter, "SAAR-FIGHTERS")
-        painter.setPen(QPen(QColor("#414b34"), 7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.setPen(QPen(theme.qcolor("#414b34"), 7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawLine(self.width() // 2 - 30, 131, self.width() // 2 + 30, 131)
 
 

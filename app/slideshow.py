@@ -10,6 +10,7 @@ from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QWidget
 from rocket import game_active
 from i18n import tr
+import theme
 
 
 class Slideshow(QWidget):
@@ -59,13 +60,13 @@ class Slideshow(QWidget):
 
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor("#13170f"))
+        painter.fillRect(self.rect(), theme.qcolor("#13170f"))
         if not self.picture.isNull():
             image = self.picture.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatio,
                                         Qt.TransformationMode.SmoothTransformation)
             painter.drawPixmap((self.width() - image.width()) // 2, (self.height() - image.height()) // 2, image)
         painter.fillRect(0, self.height() - 64, self.width(), 64, QColor(0, 0, 0, 170))
-        painter.setPen(QColor("#eeece1"))
+        painter.setPen(theme.qcolor("#eeece1"))
         if self.current is not None:
             slide = self.slides[self.current]
             painter.drawText(24, self.height() - 38, slide["credit"])

@@ -64,7 +64,8 @@ ln -sf ../saar-home.service "$club/.config/systemd/user/plasma-workspace.target.
 cat > "$club/.config/autostart/saar-layout.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Saar-Fighters Einrichtung
+Name=KaderOS setup
+Name[de]=KaderOS Einrichtung
 Exec=/bin/bash /opt/saar-fighters/system/first-login.sh
 OnlyShowIn=KDE;
 EOF
@@ -121,5 +122,5 @@ EOF
 if [[ ${1:-} != --image ]]; then
     flatpak remote-add --system --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
 fi
-echo "Saar-Fighters shell installed."
+echo "KaderOS desktop installed."
 /usr/bin/python -I "$root/system/maintenance.py" install

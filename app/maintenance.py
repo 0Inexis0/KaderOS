@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """Maintenance pages and a standalone rescue window, independent of Home."""
 import json
+from pathlib import Path
 import re
 import subprocess
 import sys
-from notifications import NoticeLabel
+if Path(__file__).resolve().parent.name != "app":
+    # Standalone rescue copy in /usr/local/libexec: use the installed desktop modules.
+    sys.path.append("/opt/saar-fighters/app")
+from notifications import NoticeLabel  # noqa: E402
 from PySide6.QtCore import QProcess, Qt, QTimer, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QMessageBox,
                               QPlainTextEdit, QPushButton, QTabWidget, QVBoxLayout, QCheckBox)
 from i18n import tr
+import theme
 
 HELPER = "/usr/local/libexec/saar-maintenance"
 RUSTDESK = ["flatpak", "run", "com.rustdesk.RustDesk"]
@@ -42,13 +47,13 @@ class RemoteToggle(QCheckBox):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setOpacity(1.0 if self.isEnabled() else 0.4)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#c3d6a2" if self.isChecked() else "#46513d"))
+        painter.setBrush(theme.qcolor("#c3d6a2" if self.isChecked() else "#46513d"))
         painter.drawRoundedRect(QRectF(2, 2, 48, 28), 14, 14)
-        painter.setBrush(QColor("#f4f7ed"))
+        painter.setBrush(theme.qcolor("#f4f7ed"))
         painter.drawEllipse(QRectF(25 if self.isChecked() else 5, 5, 22, 22))
         if self.hasFocus():
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor("#eeece1"), 1))
+            painter.setPen(QPen(theme.qcolor("#eeece1"), 1))
             painter.drawRoundedRect(QRectF(0.5, 2, 51, 28), 14, 14)
 
 
@@ -386,6 +391,7 @@ class MaintenanceWindow(QDialog):
 def main():
     app = QApplication(sys.argv[:1])
     app.setStyle("Fusion")
+    theme.install()
     app.setStyleSheet("QDialog,QWidget {background:#25281f;color:#eeece1;font-size:14px;}"
                       "QPushButton {padding:10px;background:#3c4430;border-radius:6px;}"
                       "QPushButton:disabled {color:#929382;}")

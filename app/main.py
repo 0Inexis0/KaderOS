@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 import sys
 
-from PySide6.QtCore import QEvent, QLibraryInfo, QLocale, QProcess, QTranslator, Qt, QTimer, QSize, QRectF
+from PySide6.QtCore import QByteArray, QEvent, QLibraryInfo, QLocale, QProcess, QTranslator, Qt, QTimer, QSize, QRectF
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtSvg import QSvgRenderer
@@ -33,6 +33,7 @@ from notification_bridge import NotificationBridge
 from system_status import snapshot as system_snapshot
 import club_profile
 import health
+import theme
 from i18n import tr
 import i18n
 
@@ -75,7 +76,7 @@ PATHS = {
 
 def icon(name, color="#e6e9df", size=40):
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'
-           f'<g fill="none" stroke="{color}" stroke-width="1.6" stroke-linecap="round" '
+           f'<g fill="none" stroke="{theme.color(color)}" stroke-width="1.6" stroke-linecap="round" '
            f'stroke-linejoin="round">{PATHS[name]}</g></svg>')
     pixmap = QPixmap(size * 2, size * 2)
     pixmap.fill(Qt.GlobalColor.transparent)
@@ -130,7 +131,15 @@ def button_icon(name, size=40):
         name = "web"
     flat_icon = ASSETS / "fluent" / f"{name}.svg"
     if flat_icon.is_file():
-        return QIcon(str(flat_icon))
+        if theme.recolor("#c3b48b") == "#c3b48b":
+            return QIcon(str(flat_icon))
+        pixmap = QPixmap(size * 2, size * 2)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        QSvgRenderer(QByteArray(theme.recolor(flat_icon.read_text()).encode())).render(painter)
+        painter.end()
+        pixmap.setDevicePixelRatio(2)
+        return QIcon(pixmap)
     for theme_name in BUTTON_ICONS[name]:
         result = QIcon.fromTheme(theme_name)
         if not result.isNull():
@@ -820,7 +829,10 @@ class Home(QWidget):
         self.setWindowTitle(tr("{0} · Home", self.profile.title))
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
         self.setMinimumSize(800, 540)
-        self.background = QSvgRenderer(str(ASSETS / "terrain.svg"))
+        # The camouflage stays with the Saar-Fighters; other clubs get a calm
+        # backdrop in their own colour.
+        backdrop = ASSETS / ("terrain.svg" if self.profile.legacy else "backdrop.svg")
+        self.background = QSvgRenderer(QByteArray(theme.recolor(backdrop.read_text()).encode()))
         self.processes = []
         self.last_action = None
         shell = QVBoxLayout(self)
@@ -1371,6 +1383,8 @@ def main():
     app.setApplicationName("saar-home")
     app.setDesktopFileName("de.saarfighters.Home")
     app.setStyle("Fusion")
+    # Every style sheet from here on uses the club colours.
+    theme.install()
     app.setStyleSheet(STYLE)
     app.setWindowIcon(QIcon(str(ASSETS / "home.svg")))
     server = None

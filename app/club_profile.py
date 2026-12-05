@@ -16,6 +16,9 @@ PROFILE_DIR = Path("/etc/saar-fighters")
 PROFILE_FILE = "club.json"
 LANGUAGES = ("en", "de")
 FEATURES = ("rocket_launch", "slideshow")
+# Colour designs, see theme.py. Olive is the original Saar-Fighters design.
+THEMES = ("olive", "blue", "teal", "green", "red", "orange", "purple", "graphite")
+DEFAULT_THEME = "blue"
 PRODUCT = "KaderOS"
 
 
@@ -30,6 +33,7 @@ class ClubProfile:
     features: frozenset = field(default_factory=frozenset)
     onboarding_pending: bool = False
     legacy: bool = False
+    theme: str = DEFAULT_THEME
 
     @property
     def title(self):
@@ -49,6 +53,7 @@ SAAR_FIGHTERS = ClubProfile(
     language="de",
     features=frozenset({"rocket_launch", "slideshow"}),
     legacy=True,
+    theme="olive",
 )
 
 # A fresh installation before its club has finished the setup assistant.
@@ -102,6 +107,7 @@ def parse(data, directory):
         language=language,
         features=frozenset(f for f in features if f in FEATURES),
         onboarding_pending=data.get("onboarding_pending") is True,
+        theme=data.get("theme") if data.get("theme") in THEMES else DEFAULT_THEME,
     )
 
 
@@ -130,4 +136,5 @@ def to_json(profile, logo_name=""):
         "language": profile.language,
         "features": sorted(profile.features),
         "onboarding_pending": profile.onboarding_pending,
+        "theme": profile.theme,
     }

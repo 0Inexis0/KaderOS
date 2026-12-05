@@ -13,6 +13,7 @@ from media_content import LyricsLoader
 from notifications import NoticeLabel
 from music_visualizer import OutputMonitor, FREQUENCIES
 from i18n import tr
+import theme
 
 
 class ArtworkView(QWidget):
@@ -43,7 +44,7 @@ class ArtworkView(QWidget):
         path = QPainterPath()
         path.addRoundedRect(box, min(16, self.width() / 6), min(16, self.width() / 6))
         painter.setClipPath(path)
-        painter.fillRect(box, QColor("#363a30"))
+        painter.fillRect(box, theme.qcolor("#363a30"))
         if not self.image.isNull():
             # The tile fills its entire surface; the large player preserves video aspect ratios.
             fitted = self.image.scaled(self.size(), Qt.AspectRatioMode.KeepAspectRatioByExpanding if self.fill_tile
@@ -63,7 +64,7 @@ class ArtworkView(QWidget):
             painter.fillRect(box, shade)
         if self.hasFocus():
             painter.setClipping(False)
-            painter.setPen(QColor("#c3b48b"))
+            painter.setPen(theme.qcolor("#c3b48b"))
             painter.drawRoundedRect(box.adjusted(1, 1, -1, -1), 10, 10)
 
     def mouseReleaseEvent(self, event):
@@ -207,7 +208,7 @@ class MusicPlayerDialog(QDialog):
         self.synced = False
         self.active_line = -1
         self.follow_after = 0
-        self.tint = QColor("#464936")
+        self.tint = theme.qcolor("#464936")
         self.palette_colors = [QColor(c) for c in ("#8f4671", "#455b99", "#bb7958")]
         self.phase = 0.
         self.ambient_frame = QImage()
@@ -449,7 +450,7 @@ class MusicPlayerDialog(QDialog):
         if key == self.ambient_key:
             return self.ambient_frame
         frame = QImage(width, height, QImage.Format.Format_ARGB32_Premultiplied)
-        frame.fill(QColor("#181828"))
+        frame.fill(theme.qcolor("#181828"))
         painter = QPainter(frame)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_Screen)
@@ -492,7 +493,7 @@ class MusicPlayerDialog(QDialog):
     def set_artwork(self, pixmap):
         self.artwork.set_image(pixmap)
         if pixmap.isNull():
-            self.tint = QColor("#464936")
+            self.tint = theme.qcolor("#464936")
         else:
             small = pixmap.toImage().scaled(1, 1, Qt.AspectRatioMode.IgnoreAspectRatio,
                                             Qt.TransformationMode.SmoothTransformation)
@@ -612,7 +613,7 @@ class MusicPlayerDialog(QDialog):
         if active != self.active_line:
             self.active_line = active
             for index in range(self.lyrics.count()):
-                self.lyrics.item(index).setForeground(QColor("#ffffff" if index == active else "#ada6b7"))
+                self.lyrics.item(index).setForeground(theme.qcolor("#ffffff" if index == active else "#ada6b7"))
             if time.monotonic() >= self.follow_after:
                 self.scroll_active()
         if self.follow_after and time.monotonic() >= self.follow_after:
@@ -636,7 +637,7 @@ class MusicPlayerDialog(QDialog):
             font.setPixelSize(25 if self.width() >= 1000 else 22)
             font.setBold(True)
             item.setFont(font)
-            item.setForeground(QColor("#d6dbcc" if not self.synced else "#929b86"))
+            item.setForeground(theme.qcolor("#d6dbcc" if not self.synced else "#929b86"))
             self.lyrics.addItem(item)
         self.follow_button.hide()
         self.tick()

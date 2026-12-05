@@ -13,6 +13,7 @@ from music_player import PlayerSlider
 from notifications import NoticeLabel
 from settings_ui import AudioCheckBox, AudioDeviceRow, AudioListDelegate
 from i18n import tr
+import theme
 
 EXAMPLE_STATUS = {
     "network": {"state": 70, "name": tr("Clubhouse"), "type": "802-11-wireless"},
@@ -59,17 +60,17 @@ class SettingsOption(QRadioButton):
         painter.setOpacity(1.0 if self.isEnabled() else 0.35)
         painter.setPen(Qt.PenStyle.NoPen)
         soft = self.property("oliveSoft")
-        painter.setBrush(QColor(("#414b34" if self.isChecked() else "#272e24") if soft
-                               else ("#353e2d" if self.isChecked() else "#2c3127")))
+        painter.setBrush(theme.qcolor(("#414b34" if self.isChecked() else "#272e24") if soft
+                                      else ("#353e2d" if self.isChecked() else "#2c3127")))
         painter.drawRoundedRect(QRectF(self.rect()), 8, 8)
         if self.isChecked():
-            painter.setPen(QPen(QColor("#c1d69e"), 2.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            painter.setPen(QPen(theme.qcolor("#c1d69e"), 2.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             x, y = self.width() - 26, self.height() // 2
             painter.drawLine(x - 5, y, x - 1, y + 4)
             painter.drawLine(x - 1, y + 4, x + 7, y - 5)
         if self.hasFocus():
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor("#c1d69e"), 1))
+            painter.setPen(QPen(theme.qcolor("#c1d69e"), 1))
             painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)
 
 
@@ -124,13 +125,13 @@ class RemoteToggle(QCheckBox):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setOpacity(1.0 if self.isEnabled() else 0.4)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor("#c3d6a2" if self.isChecked() else "#46513d"))
+        painter.setBrush(theme.qcolor("#c3d6a2" if self.isChecked() else "#46513d"))
         painter.drawRoundedRect(QRectF(2, 2, 48, 28), 14, 14)
-        painter.setBrush(QColor("#f4f7ed"))
+        painter.setBrush(theme.qcolor("#f4f7ed"))
         painter.drawEllipse(QRectF(25 if self.isChecked() else 5, 5, 22, 22))
         if self.hasFocus():
             painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor("#eeece1"), 1))
+            painter.setPen(QPen(theme.qcolor("#eeece1"), 1))
             painter.drawRoundedRect(QRectF(0.5, 2, 51, 28), 14, 14)
 
 
