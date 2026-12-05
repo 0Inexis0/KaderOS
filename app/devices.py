@@ -15,9 +15,9 @@ from settings_ui import AudioCheckBox, AudioDeviceRow, AudioListDelegate
 from i18n import tr
 
 EXAMPLE_STATUS = {
-    "network": {"state": 70, "name": tr("Vereinsheim"), "type": "802-11-wireless"},
+    "network": {"state": 70, "name": tr("Clubhouse"), "type": "802-11-wireless"},
     "bluetooth": {"available": True, "powered": True,
-                  "devices": [{"name": tr("Vereinsboxen"), "connected": True}]},
+                  "devices": [{"name": tr("Club speakers"), "connected": True}]},
     "power": {"percentage": 78, "state": 1, "plugged": True},
 }
 
@@ -113,7 +113,7 @@ class RemoteToggle(QCheckBox):
     def __init__(self):
         super().__init__()
         self.setFixedSize(52, 32)
-        self.setAccessibleName(tr("Fernwartung im lokalen Netz"))
+        self.setAccessibleName(tr("Remote support on the local network"))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def hitButton(self, position):
@@ -174,7 +174,7 @@ class DeviceClient(QObject):
             return
         if self.process.state() != QProcess.ProcessState.Running:
             if callback:
-                QTimer.singleShot(0, lambda: callback(None, tr("Geräteverbindung wird gestartet. Bitte gleich erneut versuchen.")))
+                QTimer.singleShot(0, lambda: callback(None, tr("Device connection is starting. Please try again in a moment.")))
             return
         self.sequence += 1
         self.pending[self.sequence] = callback
@@ -210,7 +210,7 @@ class DeviceClient(QObject):
         pending, self.pending = self.pending, {}
         for callback in pending.values():
             if callback:
-                callback(None, tr("Geräteverbindung unterbrochen. Bitte erneut versuchen."))
+                callback(None, tr("Device connection lost. Please try again."))
         self.status_pending = False
         self.status_changed.emit({key: {"error": True} for key in ("network", "bluetooth", "power")})
         self.pairing.emit({"event": "pairing_closed"})
@@ -249,35 +249,35 @@ class DeviceClient(QObject):
                         "selected": key in self.preview_audio_ids,
                         "default": self.preview_audio_ids == [key],
                         "mute": self.preview_audio_muted, "volume": self.preview_output_volumes.get("example" + key, self.preview_audio_volume)}
-                       for key, name in (("1", tr("Vereinsboxen")), ("2", tr("HDMI / Bildschirm")),
-                                         ("3", tr("USB-Lautsprecher")))]
+                       for key, name in (("1", tr("Club speakers")), ("2", tr("HDMI / display")),
+                                         ("3", tr("USB speaker")))]
             control = {"volume": self.preview_audio_volume, "mute": self.preview_audio_muted}
             if callback:
                 callback({"outputs": outputs, "control": control, "auto_bluetooth": self.preview_auto_audio,
-                          "message": tr("Vorschau: Auswahl übernommen.")}, None)
+                          "message": tr("Preview: selection applied.")}, None)
             return
         if operation == "brightness_set":
             self.preview_brightness = args["value"]
         if operation in ("brightness", "brightness_set"):
             if callback:
-                callback({"displays": [{"id": "preview", "name": tr("Laptop-Bildschirm"),
+                callback({"displays": [{"id": "preview", "name": tr("Laptop screen"),
                                        "value": self.preview_brightness, "internal": True}]}, None)
             return
         data = {
             "media_status": {"available": True, "playing": True,
                              "player": "org.mpris.MediaPlayer2.spotify", "player_name": "Spotify",
-                             "playback_status": "Playing", "title": tr("Euer nächster Lieblingssong"),
-                             "artist": tr("Beispielinterpret"), "can_previous": True, "can_next": True},
+                             "playback_status": "Playing", "title": tr("Your next favourite song"),
+                             "artist": tr("Sample artist"), "can_previous": True, "can_next": True},
             "status": EXAMPLE_STATUS,
             "wifi": {"available": True, "enabled": True, "hardware_enabled": True, "networks": [
-                {"path": "/example/1", "name": tr("Vereinsheim"), "strength": 91, "mode": "wpa-psk", "connected": True, "saved": "yes"},
-                {"path": "/example/2", "name": tr("Gastnetz"), "strength": 63, "mode": "wpa-psk", "connected": False, "saved": ""},
+                {"path": "/example/1", "name": tr("Clubhouse"), "strength": 91, "mode": "wpa-psk", "connected": True, "saved": "yes"},
+                {"path": "/example/2", "name": tr("Guest network"), "strength": 63, "mode": "wpa-psk", "connected": False, "saved": ""},
             ]},
             "bluetooth": {"available": True, "powered": True, "devices": [
-                {"path": "/example/box", "name": tr("Vereinsboxen"), "connected": True, "paired": True},
-                {"path": "/example/new", "name": tr("Neuer Lautsprecher"), "connected": False, "paired": False},
+                {"path": "/example/box", "name": tr("Club speakers"), "connected": True, "paired": True},
+                {"path": "/example/new", "name": tr("New speaker"), "connected": False, "paired": False},
             ]},
-        }.get(operation, {"message": tr("Vorschau: Es wurde keine Einstellung verändert.")})
+        }.get(operation, {"message": tr("Preview: no setting was changed.")})
         if callback:
             callback(data, None)
 
@@ -297,7 +297,7 @@ class Sheet(QDialog):
         self.body.setSpacing(14)
         header = QHBoxLayout()
         header.addWidget(label(title, "font-size: 28px; font-weight: 750;"), 1)
-        self.back = QPushButton(tr("Zurück"))
+        self.back = QPushButton(tr("Back"))
         self.back.clicked.connect(self.reject)
         header.addWidget(self.back)
         self.body.addLayout(header)
@@ -323,7 +323,7 @@ class Sheet(QDialog):
         self.client.request(operation, args, reply if callback else None)
 
     def action(self, operation, args=None, finished=None):
-        self.working(True, tr("Einen Moment …"))
+        self.working(True, tr("One moment …"))
         def done(data, error):
             self.working(False)
             self.message.setText(error or "")
@@ -345,24 +345,24 @@ class Sheet(QDialog):
 
 class WifiSheet(Sheet):
     def __init__(self, parent, client):
-        super().__init__(parent, client, tr("WLAN"), tr("Mit einem WLAN verbinden."))
+        super().__init__(parent, client, tr("Wi-Fi"), tr("Connect to a Wi-Fi network."))
         row = QHBoxLayout()
         self.toggle = RemoteToggle()
-        self.toggle.setAccessibleName(tr("WLAN"))
-        row.addWidget(label(tr("WLAN")))
-        self.scan = QPushButton(tr("Netze suchen"))
+        self.toggle.setAccessibleName(tr("Wi-Fi"))
+        row.addWidget(label(tr("Wi-Fi")))
+        self.scan = QPushButton(tr("Search networks"))
         row.addWidget(self.toggle)
         row.addWidget(self.scan)
         self.body.addLayout(row)
         self.list = QListWidget()
-        self.list.setAccessibleName(tr("Verfügbare WLAN-Netze"))
+        self.list.setAccessibleName(tr("Available Wi-Fi networks"))
         self.body.addWidget(self.list, 1)
         self.password = QLineEdit()
-        self.password.setPlaceholderText(tr("WLAN-Passwort"))
+        self.password.setPlaceholderText(tr("Wi-Fi password"))
         self.password.setEchoMode(QLineEdit.EchoMode.Password)
-        self.password.setAccessibleName(tr("WLAN-Passwort"))
+        self.password.setAccessibleName(tr("Wi-Fi password"))
         self.body.addWidget(self.password)
-        self.connect = QPushButton(tr("Verbinden"))
+        self.connect = QPushButton(tr("Connect"))
         self.connect.setObjectName("confirm")
         self.body.addWidget(self.connect)
         self.controls = [self.toggle, self.scan, self.list, self.password, self.connect]
@@ -376,7 +376,7 @@ class WifiSheet(Sheet):
         self.load()
 
     def load(self, scan=False):
-        self.working(True, tr("Suche nach WLAN-Netzen …") if scan else tr("WLAN wird gelesen …"))
+        self.working(True, tr("Searching for Wi-Fi networks …") if scan else tr("Reading Wi-Fi …"))
         self.request("wifi", {"scan": scan}, self.loaded)
 
     def loaded(self, data, error):
@@ -389,20 +389,20 @@ class WifiSheet(Sheet):
         if error:
             self.message.setText(error)
         elif not data["available"]:
-            self.message.setText(tr("Kein WLAN-Adapter erkannt. Ein Netzwerkkabel kann trotzdem verbunden sein."))
+            self.message.setText(tr("No Wi-Fi adapter found. A network cable may still be connected."))
         elif not data["hardware_enabled"]:
-            self.message.setText(tr("WLAN ist am Gerät gesperrt. Bitte Flugmodus oder WLAN-Schalter prüfen."))
+            self.message.setText(tr("Wi-Fi is blocked on this device. Please check airplane mode or the Wi-Fi switch."))
         elif not data["enabled"]:
             self.message.clear()
         else:
-            self.message.setText("" if data["networks"] else tr("Keine Netze gefunden."))
+            self.message.setText("" if data["networks"] else tr("No networks found."))
             for network in data["networks"]:
-                security = {"open": tr("Offen"), "owe": tr("Verschlüsselt, ohne Passwort"),
-                            "wpa-psk": tr("Mit Passwort"), "sae": tr("Mit Passwort"),
-                            "enterprise": tr("Besondere Anmeldung"), "unsupported": tr("Besondere Einrichtung")}[network["mode"]]
-                suffix = tr("Verbunden") if network["connected"] else tr("{0} % Empfang · {1}", network["strength"], security)
+                security = {"open": tr("Open"), "owe": tr("Encrypted, no password"),
+                            "wpa-psk": tr("With password"), "sae": tr("With password"),
+                            "enterprise": tr("Special sign-in"), "unsupported": tr("Special setup")}[network["mode"]]
+                suffix = tr("Connected") if network["connected"] else tr("{0} % signal · {1}", network["strength"], security)
                 if network["saved"] and not network["connected"]:
-                    suffix += tr(" · gespeichert")
+                    suffix += tr(" · saved")
                 item = QListWidgetItem(f'{network["name"]}\n{suffix}')
                 item.setSizeHint(QSize(0, 64))
                 item.setData(Qt.ItemDataRole.UserRole, network)
@@ -416,11 +416,11 @@ class WifiSheet(Sheet):
         network = item.data(Qt.ItemDataRole.UserRole) if item else {}
         self.password.clear()
         self.password.setVisible(network.get("mode") in ("wpa-psk", "sae") and not network.get("connected"))
-        self.password.setPlaceholderText(tr("Gespeichertes Passwort verwenden oder neues eingeben") if network.get("saved") else tr("WLAN-Passwort"))
-        self.connect.setText(tr("Verbindung trennen") if network.get("connected") else tr("Verbinden"))
+        self.password.setPlaceholderText(tr("Use the saved password or enter a new one") if network.get("saved") else tr("Wi-Fi password"))
+        self.connect.setText(tr("Disconnect") if network.get("connected") else tr("Connect"))
         self.connect.setEnabled(bool(network) and network.get("mode") not in ("enterprise", "unsupported"))
         if network.get("mode") in ("enterprise", "unsupported"):
-            self.message.setText(tr("Dieses WLAN benötigt eine besondere Einrichtung durch die Vereinsadministration."))
+            self.message.setText(tr("This Wi-Fi needs a special setup by your club administrator."))
 
     def connect_selected(self):
         item = self.list.currentItem()
@@ -432,10 +432,10 @@ class WifiSheet(Sheet):
             return
         password = self.password.text()
         if not (network["saved"] and not password) and not wifi_password_valid(network["mode"], password):
-            self.message.setText(tr("Bitte ein gültiges WLAN-Passwort eingeben (bei WPA2 mindestens 8 Zeichen)."))
+            self.message.setText(tr("Please enter a valid Wi-Fi password (at least 8 characters for WPA2)."))
             return
         self.password.clear()
-        self.working(True, tr("Verbinde mit dem WLAN …"))
+        self.working(True, tr("Connecting to Wi-Fi …"))
         def connected(data, error):
             self.working(False)
             self.message.setText(error or "")
@@ -447,19 +447,19 @@ class WifiSheet(Sheet):
 
 class BluetoothSheet(Sheet):
     def __init__(self, parent, client):
-        super().__init__(parent, client, "Bluetooth", tr("Lautsprecher und andere Geräte verbinden."))
+        super().__init__(parent, client, "Bluetooth", tr("Connect speakers and other devices."))
         row = QHBoxLayout()
         self.toggle = RemoteToggle()
         self.toggle.setAccessibleName("Bluetooth")
         row.addWidget(label("Bluetooth"))
-        self.scan = QPushButton(tr("Geräte suchen"))
+        self.scan = QPushButton(tr("Search for devices"))
         row.addWidget(self.toggle)
         row.addWidget(self.scan)
         self.body.addLayout(row)
         self.list = QListWidget()
-        self.list.setAccessibleName(tr("Bluetooth-Geräte"))
+        self.list.setAccessibleName(tr("Bluetooth devices"))
         self.body.addWidget(self.list, 1)
-        self.connect = QPushButton(tr("Verbinden"))
+        self.connect = QPushButton(tr("Connect"))
         self.connect.setObjectName("confirm")
         self.body.addWidget(self.connect)
         self.controls = [self.toggle, self.scan, self.list, self.connect]
@@ -499,12 +499,12 @@ class BluetoothSheet(Sheet):
         self.toggle.setEnabled(bool(available))
         self.toggle.setChecked(bool(powered))
         self.scan.setEnabled(bool(available and powered))
-        self.scan.setText(tr("Suche beenden") if self.searching else tr("Geräte suchen"))
+        self.scan.setText(tr("Stop searching") if self.searching else tr("Search for devices"))
         if not quiet:
-            self.message.setText(error or (tr("Kein Bluetooth-Adapter erkannt.") if not available else
-                "" if not powered or self.info.get("devices") else tr("Keine Geräte gefunden.")))
+            self.message.setText(error or (tr("No Bluetooth adapter found.") if not available else
+                "" if not powered or self.info.get("devices") else tr("No devices found.")))
         for device in self.info.get("devices", []):
-            state = tr("Verbunden") if device["connected"] else tr("Bereits gekoppelt") if device["paired"] else tr("Neues Gerät")
+            state = tr("Connected") if device["connected"] else tr("Already paired") if device["paired"] else tr("New device")
             item = QListWidgetItem(f'{device["name"]}\n{state}')
             item.setData(Qt.ItemDataRole.UserRole, device)
             item.setSizeHint(QSize(0, 64))
@@ -518,20 +518,20 @@ class BluetoothSheet(Sheet):
     def selection(self, *_):
         item = self.list.currentItem()
         device = item.data(Qt.ItemDataRole.UserRole) if item else {}
-        self.connect.setText(tr("Verbindung trennen") if device.get("connected") else
-                             tr("Verbinden") if device.get("paired") else tr("Koppeln und verbinden"))
+        self.connect.setText(tr("Disconnect") if device.get("connected") else
+                             tr("Connect") if device.get("paired") else tr("Pair and connect"))
         self.connect.setEnabled(bool(device and self.info.get("powered")) and not self.busy)
 
     def search(self):
         if self.busy:
             return
-        self.working(True, tr("Suche wird umgestellt …"))
+        self.working(True, tr("Changing search …"))
         enabled = not self.searching
         def done(data, error):
             self.working(False)
             self.searching = enabled if not error else False
-            self.message.setText(error or (tr("Suche läuft … Bitte das Gerät in den Kopplungsmodus versetzen.")
-                                          if enabled else tr("Suche beendet.")))
+            self.message.setText(error or (tr("Searching … Please put the device into pairing mode.")
+                                          if enabled else tr("Search finished.")))
             if self.searching:
                 self.search_timer.start(30000)
             else:
@@ -544,7 +544,7 @@ class BluetoothSheet(Sheet):
             self.searching = False
             self.search_timer.stop()
             self.request("bt_scan", {"enabled": False})
-            self.scan.setText(tr("Geräte suchen"))
+            self.scan.setText(tr("Search for devices"))
             if not self.closed and not self.busy:
                 self.message.clear()
 
@@ -555,8 +555,8 @@ class BluetoothSheet(Sheet):
         device = item.data(Qt.ItemDataRole.UserRole)
         self.action("bt_disconnect" if device["connected"] else "bt_connect",
                     {"path": device["path"]}, lambda: self.load(quiet=True))
-        self.message.setText(tr("Verbindung wird getrennt …") if device["connected"] else
-                             tr("Verbinde … Bitte auf eine Kopplungsabfrage achten."))
+        self.message.setText(tr("Disconnecting …") if device["connected"] else
+                             tr("Connecting … Please watch for a pairing request."))
 
     def pairing_event(self, event):
         if self.closed:
@@ -570,29 +570,29 @@ class BluetoothSheet(Sheet):
             self.question.reject()
         question = QDialog(self)
         self.question = question
-        question.setWindowTitle(tr("Bluetooth koppeln"))
+        question.setWindowTitle(tr("Pair Bluetooth"))
         question.setWindowFlags(Qt.WindowType.Dialog | Qt.WindowType.FramelessWindowHint)
         layout = QVBoxLayout(question)
         layout.setContentsMargins(28, 24, 28, 24)
-        text = {"confirm": tr("Stimmt dieser Code auf beiden Geräten überein?"),
-                "pin": tr("Bitte den PIN-Code des Geräts eingeben."),
-                "passkey": tr("Bitte den sechsstelligen Code eingeben."),
-                "authorize": tr("Die Kopplung mit diesem Gerät erlauben?"),
-                "display": tr("Diesen Code am anderen Gerät eingeben und dort bestätigen.")}[kind]
+        text = {"confirm": tr("Does this code match on both devices?"),
+                "pin": tr("Please enter the device PIN code."),
+                "passkey": tr("Please enter the six-digit code."),
+                "authorize": tr("Allow pairing with this device?"),
+                "display": tr("Enter this code on the other device and confirm it there.")}[kind]
         layout.addWidget(label(text, "font-size: 18px;"))
         if event.get("code"):
             layout.addWidget(label(event["code"], "font-size: 34px; font-weight: 700; color: #c3b48b;"))
         entry = QLineEdit()
-        entry.setAccessibleName(tr("Bluetooth-Kopplungscode"))
+        entry.setAccessibleName(tr("Bluetooth pairing code"))
         entry.setMaxLength(6 if kind == "passkey" else 16)
         if kind in ("pin", "passkey"):
             layout.addWidget(entry)
         buttons = QHBoxLayout()
-        cancel = QPushButton(tr("Abbrechen") if kind != "display" else tr("Verstanden"))
+        cancel = QPushButton(tr("Cancel") if kind != "display" else tr("Got it"))
         cancel.clicked.connect(question.reject)
         buttons.addWidget(cancel)
         if kind != "display":
-            accept = QPushButton(tr("Bestätigen"))
+            accept = QPushButton(tr("Confirm"))
             accept.setObjectName("confirm")
             accept.clicked.connect(question.accept)
             buttons.addWidget(accept)
@@ -620,23 +620,23 @@ class BluetoothSheet(Sheet):
 
 class BrightnessSheet(Sheet):
     def __init__(self, parent, client):
-        super().__init__(parent, client, tr("Bildschirmhelligkeit"),
-                         tr("Helligkeit und Anzeige anpassen."))
+        super().__init__(parent, client, tr("Screen brightness"),
+                         tr("Adjust brightness and display."))
         self.list = QListWidget()
-        self.list.setAccessibleName(tr("Bildschirme mit Helligkeitssteuerung"))
+        self.list.setAccessibleName(tr("Displays with brightness control"))
         self.body.addWidget(self.list, 1)
-        self.level = label(tr("Helligkeit"), "font-size: 22px; font-weight: 700;")
+        self.level = label(tr("Brightness"), "font-size: 22px; font-weight: 700;")
         self.body.addWidget(self.level)
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(0, 100)
-        self.slider.setAccessibleName(tr("Bildschirmhelligkeit in Prozent"))
+        self.slider.setAccessibleName(tr("Screen brightness in percent"))
         self.body.addWidget(self.slider)
         ends = QHBoxLayout()
-        ends.addWidget(label(tr("Dunkler")))
+        ends.addWidget(label(tr("Darker")))
         ends.addStretch()
-        ends.addWidget(label(tr("Heller")))
+        ends.addWidget(label(tr("Brighter")))
         self.body.addLayout(ends)
-        self.reload = QPushButton(tr("Erneut laden"))
+        self.reload = QPushButton(tr("Reload"))
         self.reload.clicked.connect(self.load)
         self.body.addWidget(self.reload)
         self.controls = [self.list, self.slider, self.reload]
@@ -653,7 +653,7 @@ class BrightnessSheet(Sheet):
     def load(self):
         if self.busy:
             return
-        self.working(True, tr("Bildschirme werden geladen …"))
+        self.working(True, tr("Loading displays …"))
         self.request("brightness", callback=self.loaded)
 
     def loaded(self, data, error):
@@ -674,7 +674,7 @@ class BrightnessSheet(Sheet):
         self.list.setEnabled(bool(screens))
         self.slider.setEnabled(bool(screens))
         self.message.setText(error or ("" if screens else
-            tr("Kein steuerbarer Bildschirm erkannt. Bitte die Helligkeit direkt am Monitor einstellen.")))
+            tr("No controllable display found. Please set the brightness on the monitor itself.")))
 
     def selected(self, *_):
         self.timer.stop()
@@ -682,10 +682,10 @@ class BrightnessSheet(Sheet):
         self.slider.blockSignals(True)
         self.slider.setValue(item.data(Qt.ItemDataRole.UserRole)["value"] if item else 0)
         self.slider.blockSignals(False)
-        self.level.setText(tr("Helligkeit: {0} %", self.slider.value()) if item else tr("Helligkeit nicht verfügbar"))
+        self.level.setText(tr("Brightness: {0} %", self.slider.value()) if item else tr("Brightness not available"))
 
     def changed(self, value):
-        self.level.setText(tr("Helligkeit: {0} %", value))
+        self.level.setText(tr("Brightness: {0} %", value))
         # Keep the selected screen fixed until the pending change is applied.
         self.list.setEnabled(False)
         self.reload.setEnabled(False)
@@ -699,7 +699,7 @@ class BrightnessSheet(Sheet):
         item = self.list.currentItem()
         if not item:
             return
-        self.working(True, tr("Helligkeit wird übernommen …"))
+        self.working(True, tr("Applying brightness …"))
         self.request("brightness_set", {"id": item.data(Qt.ItemDataRole.UserRole)["id"],
                                         "value": self.slider.value()}, self.loaded)
 
@@ -736,33 +736,33 @@ class AudioOutputList(QListWidget):
 
 class AudioSheet(Sheet):
     def __init__(self, parent, client):
-        super().__init__(parent, client, tr("Ton & Lautsprecher"),
-                         tr("Lautstärke und Wiedergabegeräte auswählen."))
+        super().__init__(parent, client, tr("Sound & speakers"),
+                         tr("Choose volume and playback devices."))
         self.list = AudioOutputList()
-        self.list.setAccessibleName(tr("Audioausgänge für gleichzeitige Wiedergabe"))
+        self.list.setAccessibleName(tr("Audio outputs for simultaneous playback"))
         self.list.setMinimumHeight(210)
         auto_row = QHBoxLayout()
-        auto_row.addWidget(label(tr("Bei neuer Bluetooth-Audioverbindung automatisch wechseln")), 1)
+        auto_row.addWidget(label(tr("Switch automatically when a new Bluetooth audio device connects")), 1)
         self.auto_audio = RemoteToggle()
-        self.auto_audio.setAccessibleName(tr("Bluetooth-Audio automatisch umschalten"))
+        self.auto_audio.setAccessibleName(tr("Switch Bluetooth audio automatically"))
         auto_row.addWidget(self.auto_audio)
         self.body.addLayout(auto_row)
         self.auto_audio.clicked.connect(lambda checked: self.change("audio_autoswitch", {"enabled": checked}, preserve=True))
         self.list.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
         self.list.setStyleSheet("QListWidget::indicator { width: 0px; height: 0px; }")
         self.body.addWidget(self.list, 1)
-        self.level = label(tr("Gemeinsame Lautstärke"), "font-size: 22px; font-weight: 700;")
+        self.level = label(tr("Shared volume"), "font-size: 22px; font-weight: 700;")
         self.body.addWidget(self.level)
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(0, 100)
-        self.slider.setAccessibleName(tr("Gemeinsame Lautstärke in Prozent"))
+        self.slider.setAccessibleName(tr("Shared volume in percent"))
         self.body.addWidget(self.slider)
         row = QHBoxLayout()
         self.mute = RemoteToggle()
-        self.mute.setAccessibleName(tr("Ton eingeschaltet"))
-        row.addWidget(label(tr("Ton")))
-        self.reload = QPushButton(tr("Laden"))
-        self.choose = QPushButton(tr("Übernehmen"))
+        self.mute.setAccessibleName(tr("Sound on"))
+        row.addWidget(label(tr("Sound")))
+        self.reload = QPushButton(tr("Load"))
+        self.choose = QPushButton(tr("Apply"))
         self.choose.setObjectName("confirm")
         row.addWidget(self.mute)
         row.addWidget(self.reload)
@@ -788,7 +788,7 @@ class AudioSheet(Sheet):
     def load(self):
         if self.busy or self.volume_timer.isActive():
             return
-        self.working(True, tr("Audioausgänge werden geladen …"))
+        self.working(True, tr("Loading audio outputs …"))
         self.request("audio", callback=self.loaded)
 
     def checked_ids(self):
@@ -830,7 +830,7 @@ class AudioSheet(Sheet):
         self.auto_audio.setChecked((data or {}).get("auto_bluetooth", True))
         for output in outputs:
             selected = output.get("selected", output.get("default", False))
-            item = QListWidgetItem(output["description"] + (tr("\nWird verwendet") if selected else tr("\nVerfügbar")))
+            item = QListWidgetItem(output["description"] + (tr("\nIn use") if selected else tr("\nAvailable")))
             item.setData(Qt.ItemDataRole.UserRole, output)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if (output["id"] in checked if checked is not None else selected)
@@ -839,10 +839,10 @@ class AudioSheet(Sheet):
             self.list.addItem(item)
             check = AudioCheckBox(f'{output["description"]} · {output["volume"]} %')
             check.setChecked(item.checkState() == Qt.CheckState.Checked)
-            check.setToolTip(tr("Für gemeinsame Wiedergabe auswählen"))
+            check.setToolTip(tr("Select for shared playback"))
             check.toggled.connect(lambda checked, entry=item: entry.setCheckState(Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked))
             item.setData(Qt.ItemDataRole.ForegroundRole, self.palette().base())
-            volume = PlayerSlider(output["description"] + tr(" Lautstärke"))
+            volume = PlayerSlider(output["description"] + tr(" volume"))
             volume.reflect(min(100, output["volume"]))
             volume.setToolTip(f'{output["volume"]} %')
             volume.valueChanged.connect(lambda value, text=check, name=output["description"]: text.setText(f"{name} · {value} %"))
@@ -856,12 +856,12 @@ class AudioSheet(Sheet):
         self.slider.blockSignals(True)
         self.slider.setValue(min(100, control["volume"]) if control else 0)
         self.slider.blockSignals(False)
-        self.level.setText(tr("Gemeinsame Lautstärke: {0} %", self.slider.value()) if control else tr("Lautstärke nicht verfügbar"))
+        self.level.setText(tr("Shared volume: {0} %", self.slider.value()) if control else tr("Volume not available"))
         self.muted = bool(control and control["mute"])
         self.mute.setChecked(not self.muted)
         self.message.setText(error or message or (
             "" if outputs
-            else tr("Kein Audioausgang erkannt. Bitte die Boxen anschließen.")))
+            else tr("No audio output found. Please connect the speakers.")))
         self.update_controls()
 
     def output_pending(self, active):
@@ -872,7 +872,7 @@ class AudioSheet(Sheet):
     def change(self, operation, args, preserve=False):
         if self.busy or self.closed:
             return
-        self.working(True, tr("Einen Moment …"))
+        self.working(True, tr("One moment …"))
         def done(data, error):
             self.client.refresh_status()
             self.request("audio", callback=lambda state, read_error:
@@ -880,7 +880,7 @@ class AudioSheet(Sheet):
         self.request(operation, args, done)
 
     def volume_changed(self, value):
-        self.level.setText(tr("Gemeinsame Lautstärke: {0} %", value))
+        self.level.setText(tr("Shared volume: {0} %", value))
         self.volume_timer.start()
         self.update_controls()
 
@@ -908,26 +908,26 @@ class AudioSheet(Sheet):
 
 class LogsSheet(Sheet):
     def __init__(self, parent, client):
-        super().__init__(parent, client, tr("Systemprotokolle"),
-                         tr("Fehler und Ereignisse dieses Starts anzeigen."))
+        super().__init__(parent, client, tr("System logs"),
+                         tr("Show errors and events since this start."))
         self.source = SettingsChoice([
             (tr("System"), "system", ""),
-            (tr("Sitzung"), "session", ""),
-            (tr("Programme"), "apps", ""),
+            (tr("Session"), "session", ""),
+            (tr("Programs"), "apps", ""),
         ], compact=True)
-        self.source.setAccessibleName(tr("Protokollquelle"))
-        self.source.group.button(0).setAccessibleDescription(tr("System: Warnungen und Fehler"))
-        self.source.group.button(1).setAccessibleDescription(tr("Benutzersitzung"))
-        self.source.group.button(2).setAccessibleDescription(tr("Vereinsprogramme"))
+        self.source.setAccessibleName(tr("Log source"))
+        self.source.group.button(0).setAccessibleDescription(tr("System: warnings and errors"))
+        self.source.group.button(1).setAccessibleDescription(tr("User session"))
+        self.source.group.button(2).setAccessibleDescription(tr("Club programs"))
         self.body.addWidget(self.source)
         self.output = QPlainTextEdit()
         self.output.setReadOnly(True)
         self.output.setMaximumBlockCount(600)
-        self.output.setAccessibleName(tr("Protokolleinträge"))
+        self.output.setAccessibleName(tr("Log entries"))
         self.body.addWidget(self.output, 1)
         row = QHBoxLayout()
-        self.reload = QPushButton(tr("Aktualisieren"))
-        self.export = QPushButton(tr("Als Text speichern"))
+        self.reload = QPushButton(tr("Refresh"))
+        self.export = QPushButton(tr("Save as text"))
         row.addWidget(self.reload)
         row.addWidget(self.export)
         self.body.addLayout(row)
@@ -950,7 +950,7 @@ class LogsSheet(Sheet):
         self.output.clear()
         if self.client.preview:
             self.message.clear()
-            self.output.setPlainText(tr("Vorschau: Beispieldaten\n10:30:00 Vereinsoberfläche gestartet.\n10:31:02 Audioausgang verbunden."))
+            self.output.setPlainText(tr("Preview: sample data\n10:30:00 Club desktop started.\n10:31:02 Audio output connected."))
             return
         if self.source.currentIndex() == 2:
             try:
@@ -961,9 +961,9 @@ class LogsSheet(Sheet):
                     self.output.setPlainText(stream.read().decode("utf-8", errors="replace"))
                 self.message.clear()
             except OSError:
-                self.message.setText(tr("Noch keine lesbaren Programmprotokolle vorhanden."))
+                self.message.setText(tr("No readable program logs yet."))
             return
-        self.working(True, tr("Protokolle werden geladen …"))
+        self.working(True, tr("Loading logs …"))
         args = ["--no-pager", "--boot", "--lines=500", "--output=short-iso"]
         args += ["--priority=warning"] if self.source.currentIndex() == 0 else ["--user"]
         self.process.start("journalctl", args)
@@ -972,23 +972,23 @@ class LogsSheet(Sheet):
     def failed(self, error):
         if error == QProcess.ProcessError.FailedToStart:
             self.timeout.stop()
-            self.working(False, tr("Die Systemprotokolle sind auf diesem System nicht verfügbar."))
+            self.working(False, tr("System logs are not available on this system."))
 
     def completed(self, code, status):
         self.timeout.stop()
         self.working(False)
         self.output.setPlainText(bytes(self.process.readAllStandardOutput()).decode(errors="replace"))
         detail = bytes(self.process.readAllStandardError()).decode(errors="replace").strip()
-        self.message.setText(tr("Protokolle konnten nicht vollständig geladen werden.") if code else
+        self.message.setText(tr("Logs could not be loaded completely.") if code else
                              "")
         if detail:
             self.message.setText(self.message.text() + "\n" + detail[:1500])
 
     def save(self):
-        filename, _ = QFileDialog.getSaveFileName(self, tr("Protokolle speichern"), "saar-protokolle.txt", tr("Textdateien (*.txt)"))
+        filename, _ = QFileDialog.getSaveFileName(self, tr("Save logs"), "saar-protokolle.txt", tr("Text files (*.txt)"))
         if filename:
             try:
                 Path(filename).write_text(self.output.toPlainText(), encoding="utf-8")
-                self.message.setText(tr("Protokolle gespeichert."))
+                self.message.setText(tr("Logs saved."))
             except OSError:
-                self.message.setText(tr("Die Datei konnte nicht gespeichert werden."))
+                self.message.setText(tr("The file could not be saved."))

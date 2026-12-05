@@ -1,8 +1,7 @@
 """Interface languages for KaderOS.
 
-German texts in the code are the translation keys, so the German interface
-of existing installations is exactly what the code says. Other languages
-are JSON files in app/locales/<code>.json mapping German text to the
+English texts in the code are the translation keys. Other languages are
+JSON files in app/locales/<code>.json that map the English text to its
 translation. Numbered placeholders ({0}, {1}) are filled after translation.
 """
 import json
@@ -11,7 +10,7 @@ from pathlib import Path
 import club_profile
 
 LOCALES = Path(__file__).resolve().parent / "locales"
-SOURCE_LANGUAGE = "de"
+SOURCE_LANGUAGE = "en"
 _state = {"language": None, "catalog": {}}
 
 
@@ -39,7 +38,7 @@ def language():
 
 
 def tr(text, *values):
-    """Translate German interface text into the club's language."""
+    """Translate English interface text into the club's language."""
     language()
     result = _state["catalog"].get(text, text)
     if values:

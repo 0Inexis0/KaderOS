@@ -15,15 +15,15 @@ class Application:
 
 
 GAMEMODES = (
-    Application("rocket", "Rocket Launch", tr("Airsoft-Spiel starten"), "rocket", "rocket"),
+    Application("rocket", "Rocket Launch", tr("Start the airsoft game"), "rocket", "rocket"),
 )
 
 SHORTCUTS = (
-    Application("spotify", "Spotify", tr("Der Sound für euren Tag"), "music", "spotify"),
-    Application("web", tr("Internet"), tr("Brave öffnen"), "web", "web"),
-    Application("youtube", "YouTube", tr("Videos & Musik öffnen"), "youtube", "youtube"),
-    Application("files", tr("Dateien"), tr("Musik, Bilder & USB-Sticks"), "folder", "files"),
-    Application("club", tr("Vereinswebseite"), "Saar-Fighters AS e.V.", "club", "club"),
+    Application("spotify", "Spotify", tr("The sound for your day"), "music", "spotify"),
+    Application("web", tr("Internet"), tr("Open Brave"), "web", "web"),
+    Application("youtube", "YouTube", tr("Open videos & music"), "youtube", "youtube"),
+    Application("files", tr("Files"), tr("Music, pictures & USB sticks"), "folder", "files"),
+    Application("club", tr("Club website"), "Saar-Fighters AS e.V.", "club", "club"),
 )
 
 

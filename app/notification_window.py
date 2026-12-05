@@ -15,7 +15,7 @@ class NotificationsDialog(QDialog):
         super().__init__(home)
         self.home = home
         self.center = home.notifications
-        self.setWindowTitle(tr("Mitteilungen"))
+        self.setWindowTitle(tr("Notifications"))
         self.setObjectName("notificationsDialog")
         # A child overlay uses parent coordinates; Wayland cannot recenter it.
         self.setWindowFlags(Qt.WindowType.Widget)
@@ -25,11 +25,11 @@ class NotificationsDialog(QDialog):
 
         header = QHBoxLayout()
         heading = QVBoxLayout()
-        heading.addWidget(label(tr("Mitteilungen"), "font-size: 26px; font-weight: 700;"))
+        heading.addWidget(label(tr("Notifications"), "font-size: 26px; font-weight: 700;"))
         self.summary = label("", "color: #b9b8a7; font-size: 12px;")
         heading.addWidget(self.summary)
         header.addLayout(heading, 1)
-        self.close_button = QPushButton(tr("Schließen"))
+        self.close_button = QPushButton(tr("Close"))
         self.close_button.setAutoDefault(False)
         self.close_button.clicked.connect(self.reject)
         header.addWidget(self.close_button)
@@ -38,17 +38,17 @@ class NotificationsDialog(QDialog):
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll.setAccessibleName(tr("Mitteilungsverlauf"))
+        self.scroll.setAccessibleName(tr("Notification history"))
         body.addWidget(self.scroll, 1)
         self.message = NoticeLabel(record_notifications=False)
         body.addWidget(self.message)
 
         actions = QHBoxLayout()
-        self.read_button = QPushButton(tr("Alle als gelesen markieren"))
+        self.read_button = QPushButton(tr("Mark all as read"))
         self.read_button.setAutoDefault(False)
         self.read_button.clicked.connect(self.center.mark_read)
         actions.addWidget(self.read_button)
-        self.clear_button = QPushButton(tr("Verlauf leeren"))
+        self.clear_button = QPushButton(tr("Clear history"))
         self.clear_button.setAutoDefault(False)
         self.clear_button.clicked.connect(self.center.clear)
         actions.addWidget(self.clear_button)
@@ -95,7 +95,7 @@ class NotificationsDialog(QDialog):
     def refresh(self):
         position = self.scroll.verticalScrollBar().value()
         unread = self.center.unread
-        self.summary.setText(tr("{0} ungelesen", unread) if unread else tr("Alles gelesen"))
+        self.summary.setText(tr("{0} unread", unread) if unread else tr("All read"))
         self.read_button.setEnabled(unread > 0)
         self.clear_button.setEnabled(bool(self.center.items))
         self.message.setText("\n".join(filter(None, (self.center.storage_error, self.center.service_error))))
@@ -106,12 +106,12 @@ class NotificationsDialog(QDialog):
         rows.setSpacing(10)
         self.cards = []
         if not self.center.items:
-            self.summary.setText(tr("Alle App- und Systemmeldungen"))
+            self.summary.setText(tr("All app and system messages"))
             rows.addStretch()
-            empty = label(tr("Keine Mitteilungen"), "font-size: 18px; font-weight: 600;")
+            empty = label(tr("No notifications"), "font-size: 18px; font-weight: 600;")
             empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
             rows.addWidget(empty)
-            detail = label(tr("Neue Meldungen erscheinen hier."), "color: #b9b8a7;")
+            detail = label(tr("New messages appear here."), "color: #b9b8a7;")
             detail.setAlignment(Qt.AlignmentFlag.AlignCenter)
             rows.addWidget(detail)
         for item in reversed(self.center.items):

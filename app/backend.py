@@ -214,20 +214,20 @@ class Backend:
         current = await self.wifi()
         selected = next((n for n in current["networks"] if n["path"] == args.get("path")), None)
         if not selected:
-            raise ValueError(tr("Das WLAN ist nicht mehr sichtbar. Bitte erneut suchen."))
+            raise ValueError(tr("This Wi-Fi is no longer visible. Please search again."))
         ap_path, device = selected["path"], selected["device"]
         password = args.get("password", "")
         if selected["connected"]:
-            return {"message": tr("Dieses WLAN ist bereits verbunden.")}
+            return {"message": tr("This Wi-Fi is already connected.")}
         if selected["saved"] and not password:
             active = (await self.call(NM, NM_PATH, NM, "ActivateConnection", "ooo",
                                      [selected["saved"], device, ap_path]))[0]
         else:
             mode = selected["mode"]
             if mode in ("enterprise", "unsupported"):
-                raise ValueError(tr("Dieses WLAN benötigt eine besondere Einrichtung durch die Vereinsadministration."))
+                raise ValueError(tr("This Wi-Fi needs a special setup by your club administrator."))
             if not wifi_password_valid(mode, password):
-                raise ValueError(tr("Bitte ein gültiges WLAN-Passwort eingeben (bei WPA2 mindestens 8 Zeichen)."))
+                raise ValueError(tr("Please enter a valid Wi-Fi password (at least 8 characters for WPA2)."))
             ap = await self.props(NM, ap_path, NM + ".AccessPoint")
             settings = {
                 "connection": {"id": Variant("s", selected["name"]),
@@ -249,9 +249,9 @@ class Backend:
         for _ in range(70):
             state = (await self.props(NM, active, NM + ".Connection.Active")).get("State")
             if state == 2:
-                return {"message": tr("WLAN verbunden.")}
+                return {"message": tr("Wi-Fi connected.")}
             if state in (3, 4):
-                raise ValueError(tr("WLAN-Verbindung fehlgeschlagen. Bitte Passwort und Empfang prüfen."))
+                raise ValueError(tr("Wi-Fi connection failed. Please check the password and signal."))
             await asyncio.sleep(1)
         raise TimeoutError()
 
@@ -277,7 +277,7 @@ class Backend:
         current = await self.bluetooth()
         device = next((d for d in current["devices"] if d["path"] == args.get("path")), None)
         if not device:
-            raise ValueError(tr("Gerät nicht mehr gefunden. Bitte erneut suchen."))
+            raise ValueError(tr("Device no longer found. Please search again."))
         path = device["path"]
         if not self.agent_registered:
             self.bus.export("/de/saarfighters/Agent", self.agent)
@@ -290,7 +290,7 @@ class Backend:
                 await self.call(BLUEZ, path, BLUEZ + ".Device1", "Pair", timeout=100)
             await self.call(BLUEZ, path, BLUEZ + ".Device1", "Connect", timeout=35)
             await self.set_prop(BLUEZ, path, BLUEZ + ".Device1", "Trusted", Variant("b", True))
-            return {"message": tr("Bluetooth-Gerät verbunden.")}
+            return {"message": tr("Bluetooth device connected.")}
         except (TimeoutError, asyncio.CancelledError):
             try:
                 await self.call(BLUEZ, path, BLUEZ + ".Device1", "CancelPairing")
@@ -337,7 +337,7 @@ class Backend:
             await process.communicate()
             raise
         if process.returncode:
-            raise ValueError(tr("Audio ist gerade nicht verfügbar. Bitte die Boxen prüfen."))
+            raise ValueError(tr("Audio is not available right now. Please check the speakers."))
         return out.decode()
 
     async def audio(self):
@@ -364,12 +364,12 @@ class Backend:
             return {}
         group = operation.split("_")[0]
         if group not in self.locks:
-            raise ValueError(tr("Diese Aktion ist nicht verfügbar."))
+            raise ValueError(tr("This action is not available."))
         async with self.locks[group]:
             if operation == "audio_autoswitch":
                 enabled = args.get("enabled")
                 if type(enabled) is not bool:
-                    raise ValueError(tr("Ungültiger Schalterzustand."))
+                    raise ValueError(tr("Invalid switch state."))
                 self.audio_preferences.parent.mkdir(parents=True, exist_ok=True)
                 temporary = self.audio_preferences.with_suffix(".tmp")
                 temporary.write_text(json.dumps({"auto_bluetooth": enabled}))
@@ -385,13 +385,13 @@ class Backend:
             if operation == "brightness_set":
                 target = args.get("id")
                 if not isinstance(target, str) or not target:
-                    raise ValueError(tr("Bitte einen Bildschirm auswählen."))
+                    raise ValueError(tr("Please choose a display."))
                 return await brightness_request(target, args.get("value"))
             if operation in ("media_playpause", "media_previous", "media_next", "media_seek",
                              "media_volume", "media_shuffle", "media_repeat"):
                 target = args.get("player")
                 if not isinstance(target, str) or not target.startswith("org.mpris.MediaPlayer2."):
-                    raise ValueError(tr("Bitte zuerst Musik oder ein Video öffnen."))
+                    raise ValueError(tr("Please open music or a video first."))
                 options = {key: args[key] for key in ("position", "track_id", "value") if key in args}
                 return await media_request(target, operation.removeprefix("media_"), **options)
             if operation == "audio_toggle":
@@ -407,7 +407,7 @@ class Backend:
             elif operation in ("bt_scan", "bt_power"):
                 info = await self.bluetooth()
                 if not info["available"]:
-                    raise ValueError(tr("Kein Bluetooth-Adapter erkannt."))
+                    raise ValueError(tr("No Bluetooth adapter found."))
                 for adapter in info["adapters"]:
                     path = adapter["path"]
                     if operation == "bt_power":
@@ -428,7 +428,7 @@ class Backend:
             elif operation == "bt_disconnect":
                 info = await self.bluetooth()
                 if not any(d["path"] == args.get("path") for d in info["devices"]):
-                    raise ValueError(tr("Gerät nicht mehr gefunden."))
+                    raise ValueError(tr("Device no longer found."))
                 await self.call(BLUEZ, args["path"], BLUEZ + ".Device1", "Disconnect")
             elif operation == "audio_volume":
                 volume = max(0, min(100, int(args["value"])))
@@ -439,8 +439,8 @@ class Backend:
                 ids = [args.get("id")] if operation == "audio_output" else args.get("ids")
                 return await AudioRouter(self.pactl).select(ids)
             else:
-                raise ValueError(tr("Diese Aktion ist nicht verfügbar."))
-            return {"message": tr("Einstellung übernommen.")}
+                raise ValueError(tr("This action is not available."))
+            return {"message": tr("Setting applied.")}
 
 
 async def serve():
@@ -454,7 +454,7 @@ async def serve():
                 async with backend.locks["audio"]:
                     await backend.audio_router.auto_bluetooth(backend.auto_audio)
             except Exception:
-                print(tr("Bluetooth-Audiowechsel derzeit nicht verfügbar."), file=sys.stderr, flush=True)
+                print(tr("Bluetooth audio switching is not available right now."), file=sys.stderr, flush=True)
             await asyncio.sleep(3)
 
     watcher = asyncio.create_task(watch_audio())

@@ -73,7 +73,7 @@ class NotificationCenter(QObject):
                 temporary.replace(self.path)
                 self.storage_error = ""
             except OSError:
-                self.storage_error = tr("Meldungen können momentan nur bis zum Schließen der Oberfläche gespeichert werden.")
+                self.storage_error = tr("Messages can currently only be kept until the desktop closes.")
         self.changed.emit()
 
     def add(self, title, body, source="Saar-Fighters", desktop_key=None):
@@ -99,9 +99,9 @@ class NotificationCenter(QObject):
                 title, body, source, key = values
                 self.add(title[:256], body[:8192], source[:256], key[:256])
         elif event.get("event") in ("ready", "unavailable"):
-            self.service_error = (tr("Systemmitteilungen sind gerade nicht verbunden. Verbindung wird erneut versucht.")
+            self.service_error = (tr("System notifications are not connected right now. Retrying.")
                                   if event["event"] == "unavailable" else "")
-            self.condition("desktop-bridge", bool(self.service_error), tr("Systemmitteilungen"), self.service_error)
+            self.condition("desktop-bridge", bool(self.service_error), tr("System notifications"), self.service_error)
             self.changed.emit()
 
     def condition(self, key, present, title, body):
@@ -115,14 +115,14 @@ class NotificationCenter(QObject):
         power = status.get("power", {})
         pct = power.get("percentage")
         self.condition("battery", isinstance(pct, (int, float)) and pct <= 15 and power.get("plugged") is False,
-                       tr("Akku niedrig"), tr("Bitte das Netzteil anschließen. Der Akku liegt bei höchstens 15 Prozent."))
-        for key, name in (("network", tr("Netzwerk")), ("bluetooth", "Bluetooth"), ("power", tr("Akku und Netzteil"))):
-            self.condition(key, bool(status.get(key, {}).get("error")), tr("Gerätestatus nicht verfügbar"),
-                           tr("{0} konnte nicht abgefragt werden. Bitte die Verbindung in den Einstellungen prüfen.", name))
+                       tr("Battery low"), tr("Please connect the charger. The battery is at 15 percent or less."))
+        for key, name in (("network", tr("Network")), ("bluetooth", "Bluetooth"), ("power", tr("Battery and charger"))):
+            self.condition(key, bool(status.get(key, {}).get("error")), tr("Device status not available"),
+                           tr("{0} could not be checked. Please check the connection in the settings.", name))
 
     def disk(self, free, total):
         self.condition("disk", free is not None and bool(total) and (free < 2 * 1024**3 or free / total < .05),
-                       tr("Wenig freier Speicher"), tr("Auf dem Systemlaufwerk sind weniger als 2 GiB oder 5 Prozent frei."))
+                       tr("Low free space"), tr("Less than 2 GiB or 5 percent is free on the system drive."))
 
     def mark_read(self):
         for item in self.items:

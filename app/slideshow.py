@@ -69,7 +69,7 @@ class Slideshow(QWidget):
         if self.current is not None:
             slide = self.slides[self.current]
             painter.drawText(24, self.height() - 38, slide["credit"])
-        painter.drawText(24, self.height() - 16, tr("Maus bewegen oder eine Taste drücken, um zurückzukehren"))
+        painter.drawText(24, self.height() - 16, tr("Move the mouse or press a key to return"))
         painter.end()
 
     def mouseMoveEvent(self, event):

@@ -16,17 +16,17 @@ def open_module(page, name):
         return
     executable = shutil.which("systemsettings")
     if not executable:
-        page.message.setText(tr("KDE-Systemeinstellungen fehlen. Bitte zuerst ein Systemupdate ausführen."))
+        page.message.setText(tr("KDE system settings are missing. Please run a system update first."))
         return
     started, _ = QProcess.startDetached(executable, [MODULES[name]])
-    page.message.setText("" if started else tr("Die KDE-Einstellungen konnten nicht gestartet werden."))
+    page.message.setText("" if started else tr("KDE settings could not be started."))
 
 
 class DisplaySheet(BrightnessSheet):
     def __init__(self, parent, client):
         super().__init__(parent, client)
-        self.body.itemAt(0).layout().itemAt(0).widget().setText(tr("Bildschirm & Helligkeit"))
-        self.advanced = QPushButton(tr("Anzeige einrichten …"))
+        self.body.itemAt(0).layout().itemAt(0).widget().setText(tr("Display & brightness"))
+        self.advanced = QPushButton(tr("Set up display …"))
         self.advanced.clicked.connect(lambda: open_module(self, "display"))
         self.body.insertWidget(1, self.advanced)
         self.controls.append(self.advanced)
@@ -34,19 +34,19 @@ class DisplaySheet(BrightnessSheet):
 
 class EnergySheet(Sheet):
     PROFILES = (
-        (tr("Energiesparen"), "power-saver", tr("Weniger Energieverbrauch, längere Akkulaufzeit.")),
-        (tr("Ausgeglichen"), "balanced", tr("Eine ausgewogene Mischung aus Leistung und Energieverbrauch.")),
-        (tr("Leistung"), "performance", tr("Mehr Leistung bei höherem Energieverbrauch.")),
+        (tr("Power saver"), "power-saver", tr("Less power use, longer battery life.")),
+        (tr("Balanced"), "balanced", tr("A balanced mix of performance and power use.")),
+        (tr("Performance"), "performance", tr("More performance with higher power use.")),
     )
 
     def __init__(self, parent, client):
-        super().__init__(parent, client, tr("Energie & Leistung"), "")
+        super().__init__(parent, client, tr("Power & performance"), "")
         self.profile = SettingsChoice(self.PROFILES)
-        self.profile.setAccessibleName(tr("Linux-Leistungsprofil"))
+        self.profile.setAccessibleName(tr("Linux power profile"))
         self.body.addWidget(self.profile)
         self.availability = label("")
         self.body.addWidget(self.availability)
-        self.advanced = QPushButton(tr("Standby einstellen …"))
+        self.advanced = QPushButton(tr("Set up standby …"))
         self.advanced.clicked.connect(lambda: open_module(self, "energy"))
         self.body.addWidget(self.advanced)
         self.body.addStretch()
@@ -89,7 +89,7 @@ class EnergySheet(Sheet):
 
     def show_active(self, key):
         if key not in self.available:
-            self.unavailable(tr("Das aktuelle Leistungsprofil konnte nicht gelesen werden."))
+            self.unavailable(tr("The current power profile could not be read."))
             return
         self.active = key
         self.working(False)
@@ -98,7 +98,7 @@ class EnergySheet(Sheet):
         self.profile.blockSignals(False)
         for index, (_, profile, _) in enumerate(self.PROFILES):
             self.profile.group.button(index).setEnabled(profile in self.available)
-        self.availability.setText(tr("Leistung wird von diesem Rechner nicht angeboten.") if "performance" not in self.available else "")
+        self.availability.setText(tr("Performance mode is not offered by this computer.") if "performance" not in self.available else "")
         self.availability.setVisible(bool(self.availability.text()))
         self.message.clear()
 
@@ -110,7 +110,7 @@ class EnergySheet(Sheet):
             self.show_active(key)
             return
         self.pending_profile = key
-        self.message.setText(tr("Leistungsprofil wird geändert …"))
+        self.message.setText(tr("Changing power profile …"))
         self.run("set", ["set", key])
 
     def completed(self, code, status):
@@ -122,14 +122,14 @@ class EnergySheet(Sheet):
         if code or status != QProcess.ExitStatus.NormalExit:
             if self.phase == "set" and self.active:
                 self.show_active(self.active)
-                self.message.setText(tr("Leistungsprofil konnte nicht geändert werden. ") + detail[:250])
+                self.message.setText(tr("Power profile could not be changed. ") + detail[:250])
             else:
-                self.unavailable(tr("Linux-Energieverwaltung ist nicht erreichbar. Bitte Systemupdate und Energiedienst prüfen."))
+                self.unavailable(tr("Linux power management is not reachable. Please check the system update and power service."))
             return
         if self.phase == "list":
             self.available = set(re.findall(r"(?m)^\s*\*?\s*(power-saver|balanced|performance):\s*$", output))
             if not self.available:
-                self.unavailable(tr("Dieser Rechner bietet keine unterstützten Leistungsprofile an."))
+                self.unavailable(tr("This computer offers no supported power profiles."))
                 return
             self.run("get", ["get"])
         elif self.phase == "set":
@@ -137,7 +137,7 @@ class EnergySheet(Sheet):
         else:
             self.show_active(output)
             if self.phase == "verify" and output != self.pending_profile:
-                self.message.setText(tr("Das angeforderte Profil ist nicht aktiv. Aktuell: ") + self.profile.currentText())
+                self.message.setText(tr("The requested profile is not active. Current: ") + self.profile.currentText())
 
     def unavailable(self, message):
         self.working(False, message)
@@ -153,12 +153,12 @@ class EnergySheet(Sheet):
     def failed(self, error):
         if error == QProcess.ProcessError.FailedToStart:
             self.timeout.stop()
-            self.unavailable(tr("Linux-Leistungsprofile fehlen. Bitte ein Systemupdate ausführen (power-profiles-daemon)."))
+            self.unavailable(tr("Linux power profiles are missing. Please run a system update (power-profiles-daemon)."))
 
 
 class SystemSheet(Sheet):
     def __init__(self, parent, client):
-        super().__init__(parent, client, tr("Systeminformationen"), "")
+        super().__init__(parent, client, tr("System information"), "")
         self.info = label("")
         self.body.addWidget(self.info)
         self.body.addStretch()
@@ -170,10 +170,10 @@ class SystemSheet(Sheet):
         self.refresh()
 
     def refresh(self):
-        data = snapshot() if not self.client.preview else {"version": tr("Vorschau"), "kernel": tr("Linux (Beispiel)"), "architecture": "x86_64", "memory_used": 2 * 1024**3, "memory_total": 4 * 1024**3, "disk_free": 20 * 1024**3, "disk_total": 32 * 1024**3, "last_update": tr("Beispiel: heute, 10:30")}
-        self.info.setText(tr("Oberflächenstand: {0}\n\nKernel: {1}\nArchitektur: {2}\n\nArbeitsspeicher: {3} von {4} belegt\n\nSystemlaufwerk: {5} von {6} frei\n\nLetztes erfolgreiches Systemupdate:\n{7}", data['version'], data['kernel'], data['architecture'], gib(data['memory_used']), gib(data['memory_total']), gib(data['disk_free']), gib(data['disk_total']), data['last_update']))
+        data = snapshot() if not self.client.preview else {"version": tr("Preview"), "kernel": tr("Linux (example)"), "architecture": "x86_64", "memory_used": 2 * 1024**3, "memory_total": 4 * 1024**3, "disk_free": 20 * 1024**3, "disk_total": 32 * 1024**3, "last_update": tr("Example: today, 10:30")}
+        self.info.setText(tr("Desktop version: {0}\n\nKernel: {1}\nArchitecture: {2}\n\nMemory: {3} of {4} used\n\nSystem drive: {5} of {6} free\n\nLast successful system update:\n{7}", data['version'], data['kernel'], data['architecture'], gib(data['memory_used']), gib(data['memory_total']), gib(data['disk_free']), gib(data['disk_total']), data['last_update']))
         if hasattr(self, "soft_info"):
-            values = dict(data, memory=tr("{0} von {1} belegt", gib(data['memory_used']), gib(data['memory_total'])),
-                          disk=tr("{0} von {1} frei", gib(data['disk_free']), gib(data['disk_total'])))
+            values = dict(data, memory=tr("{0} of {1} used", gib(data['memory_used']), gib(data['memory_total'])),
+                          disk=tr("{0} of {1} free", gib(data['disk_free']), gib(data['disk_total'])))
             for key, widget in self.soft_info.items():
                 widget.setText(str(values[key]))

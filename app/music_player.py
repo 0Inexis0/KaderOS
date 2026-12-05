@@ -24,13 +24,13 @@ class ArtworkView(QWidget):
         self.symbol = icon("music", "#b6b393", 64)
         self.clickable = clickable
         self.fill_tile = False
-        self.setAccessibleName(tr("Titelbild"))
+        self.setAccessibleName(tr("Cover art"))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         if clickable:
             self.setCursor(Qt.CursorShape.PointingHandCursor)
             self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-            self.setAccessibleName(tr("Musikplayer aufklappen"))
-            self.setToolTip(tr("Musikplayer aufklappen"))
+            self.setAccessibleName(tr("Expand music player"))
+            self.setToolTip(tr("Expand music player"))
 
     def set_image(self, image):
         self.image = image
@@ -247,16 +247,16 @@ class MusicPlayerDialog(QDialog):
         self.root.setContentsMargins(32, 20, 32, 24)
         self.root.setSpacing(16)
         top = QHBoxLayout()
-        self.close_button = QPushButton(tr("  Einklappen"))
+        self.close_button = QPushButton(tr("  Collapse"))
         self.close_button.setIcon(icon("collapse", size=18))
-        self.close_button.setAccessibleName(tr("Musikplayer einklappen"))
+        self.close_button.setAccessibleName(tr("Collapse music player"))
         self.close_button.clicked.connect(self.reject)
         top.addWidget(self.close_button)
         top.addStretch()
-        self.source = text_label(tr("JETZT LÄUFT"), 12, "#c2c5b4", True)
+        self.source = text_label(tr("NOW PLAYING"), 12, "#c2c5b4", True)
         top.addWidget(self.source)
         top.addSpacing(20)
-        self.lyrics_toggle = QPushButton(tr("Lyrics ausblenden"))
+        self.lyrics_toggle = QPushButton(tr("Hide lyrics"))
         self.lyrics_toggle.setCheckable(True)
         self.lyrics_toggle.setChecked(getattr(home, "music_lyrics_visible", True))
         self.lyrics_toggle.setAutoDefault(False)
@@ -292,7 +292,7 @@ class MusicPlayerDialog(QDialog):
             label.setMinimumWidth(0)
             label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
             player.addWidget(label)
-        self.position = PlayerSlider(tr("Wiedergabeposition"), 1000)
+        self.position = PlayerSlider(tr("Playback position"), 1000)
         self.position.sliderPressed.connect(self.capture_seek)
         self.position.actionTriggered.connect(lambda _: self.capture_seek())
         self.position.committed.connect(self.seek)
@@ -307,11 +307,11 @@ class MusicPlayerDialog(QDialog):
         transport = QHBoxLayout()
         transport.setSpacing(12)
         self.buttons = {}
-        for name, title, symbol in (("shuffle", tr("Zufallswiedergabe"), "shuffle"),
-                                     ("previous", tr("Vorheriger Titel"), "previous"),
+        for name, title, symbol in (("shuffle", tr("Shuffle"), "shuffle"),
+                                     ("previous", tr("Previous track"), "previous"),
                                      ("playpause", "Play", "play"),
-                                     ("next", tr("Nächster Titel"), "next"),
-                                     ("repeat", tr("Wiederholen"), "repeat")):
+                                     ("next", tr("Next track"), "next"),
+                                     ("repeat", tr("Repeat"), "repeat")):
             button = QPushButton()
             button.setObjectName("largePlay" if name == "playpause" else "transport")
             size = 60 if name == "playpause" else 44
@@ -332,7 +332,7 @@ class MusicPlayerDialog(QDialog):
         volume_icon = QLabel()
         volume_icon.setPixmap(icon("sound", "#bdc2ae", 18).pixmap(QSize(18, 18)))
         volume_row.addWidget(volume_icon)
-        self.volume = PlayerSlider(tr("Player-Lautstärke"))
+        self.volume = PlayerSlider(tr("Player volume"))
         self.volume.sliderPressed.connect(self.capture_volume)
         self.volume.actionTriggered.connect(lambda _: self.capture_volume())
         self.volume.committed.connect(lambda value: self.send("volume", value=value,
@@ -351,7 +351,7 @@ class MusicPlayerDialog(QDialog):
         lyric_heading = QHBoxLayout()
         lyric_heading.addWidget(text_label(tr("Lyrics"), 21, bold=True))
         lyric_heading.addStretch()
-        self.follow_button = QPushButton(tr("Aktuelle Zeile"))
+        self.follow_button = QPushButton(tr("Current line"))
         self.follow_button.setAutoDefault(False)
         self.follow_button.clicked.connect(self.resume_follow)
         self.follow_button.hide()
@@ -362,7 +362,7 @@ class MusicPlayerDialog(QDialog):
         right.addWidget(self.lyric_hint)
         self.lyrics = QListWidget()
         self.lyrics.setObjectName("lyrics")
-        self.lyrics.setAccessibleName(tr("Songtext"))
+        self.lyrics.setAccessibleName(tr("Song lyrics"))
         self.lyrics.setWordWrap(True)
         self.lyrics.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.lyrics.setVerticalScrollMode(QAbstractItemView.ScrollMode.ScrollPerPixel)
@@ -379,7 +379,7 @@ class MusicPlayerDialog(QDialog):
         self.empty.setWordWrap(True)
         self.empty.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         right.addWidget(self.empty, 1)
-        self.retry = QPushButton(tr("Erneut laden"))
+        self.retry = QPushButton(tr("Reload"))
         self.retry.setAutoDefault(False)
         self.retry.clicked.connect(lambda: self.loader.load(self.state, force=True))
         self.retry.hide()
@@ -410,7 +410,7 @@ class MusicPlayerDialog(QDialog):
         self.home.music_lyrics_visible = visible
         self.lyrics_panel.setVisible(visible)
         self.body_container.setFixedWidth(min(1000 if visible else 470, self.width() - 80))
-        self.lyrics_toggle.setText(tr("Lyrics ausblenden") if visible else tr("Lyrics einblenden"))
+        self.lyrics_toggle.setText(tr("Hide lyrics") if visible else tr("Show lyrics"))
         self.lyrics_toggle.setAccessibleName(self.lyrics_toggle.text())
         self.body.activate()
         self.update_labels()
@@ -533,8 +533,8 @@ class MusicPlayerDialog(QDialog):
         QTimer.singleShot(0, self.align_lyrics)
 
     def update_labels(self):
-        for label, value in ((self.title, self.state.get("title") or tr("Bereit für Musik")),
-                             (self.artist, self.state.get("artist") or tr("Spotify oder YouTube öffnen"))):
+        for label, value in ((self.title, self.state.get("title") or tr("Ready for music")),
+                             (self.artist, self.state.get("artist") or tr("Open Spotify or YouTube"))):
             label.setText(label.fontMetrics().elidedText(value, Qt.TextElideMode.ElideRight, label.width()))
             label.setToolTip(value)
             label.setAccessibleName(value)
@@ -555,9 +555,9 @@ class MusicPlayerDialog(QDialog):
             self.monitor.start()
         else:
             self.monitor.stop()
-        source = state.get("player_name", tr("Kein Player"))
-        self.source.setText(tr("{0} · Läuft", source) if playing else tr("{0} · Pausiert", source)
-                            if state.get("player") else tr("{0} · Keine Wiedergabe", source))
+        source = state.get("player_name", tr("No player"))
+        self.source.setText(tr("{0} · Playing", source) if playing else tr("{0} · Paused", source)
+                            if state.get("player") else tr("{0} · Nothing playing", source))
         for name, button in self.buttons.items():
             button.setEnabled(bool(state.get("available" if name == "playpause" else "can_" + name)))
         play = self.buttons["playpause"]
@@ -565,11 +565,11 @@ class MusicPlayerDialog(QDialog):
         play.setAccessibleName("Pause" if playing else "Play")
         play.setToolTip(play.accessibleName())
         self.buttons["shuffle"].setChecked(bool(state.get("shuffle")))
-        self.buttons["shuffle"].setToolTip(tr("Zufallswiedergabe ausschalten") if state.get("shuffle")
-                                            else tr("Zufallswiedergabe einschalten"))
+        self.buttons["shuffle"].setToolTip(tr("Turn shuffle off") if state.get("shuffle")
+                                            else tr("Turn shuffle on"))
         repeat = state.get("repeat", "None")
         self.buttons["repeat"].setChecked(repeat != "None")
-        repeat_name = {"None": tr("Wiederholen aus"), "Playlist": tr("Wiedergabeliste wiederholen"), "Track": tr("Titel wiederholen")}.get(repeat, tr("Wiederholen"))
+        repeat_name = {"None": tr("Repeat off"), "Playlist": tr("Repeat playlist"), "Track": tr("Repeat track")}.get(repeat, tr("Repeat"))
         self.buttons["repeat"].setToolTip(repeat_name)
         self.buttons["repeat"].setAccessibleName(repeat_name)
         self.buttons["repeat"].setIcon(self.icon("repeat_one" if repeat == "Track" else "repeat", size=24))
@@ -577,7 +577,7 @@ class MusicPlayerDialog(QDialog):
         self.volume.setEnabled(bool(state.get("can_volume")))
         self.volume.reflect(int(state.get("volume", 0)))
         self.volume_value.setText(f"{state.get('volume', 0)} %" if state.get("can_volume") else "")
-        self.volume.setToolTip(tr("Player-Lautstärke") if state.get("can_volume") else tr("Dieser Player meldet keine Lautstärkesteuerung."))
+        self.volume.setToolTip(tr("Player volume") if state.get("can_volume") else tr("This player has no volume control."))
         self.loader.load(state)
         if error:
             self.set_message(error)
@@ -605,7 +605,7 @@ class MusicPlayerDialog(QDialog):
         self.elapsed.setText(clock_text(visible_position))
         self.remaining.setText("-" + clock_text(duration - visible_position)
                                if duration and visible_position is not None else clock_text(duration or None))
-        self.position.setAccessibleDescription(tr("{0} von {1}", clock_text(visible_position), clock_text(duration or None)))
+        self.position.setAccessibleDescription(tr("{0} of {1}", clock_text(visible_position), clock_text(duration or None)))
         if not self.synced or position is None:
             return
         active = bisect_right([stamp for stamp, _ in self.lines], position) - 1
@@ -627,9 +627,9 @@ class MusicPlayerDialog(QDialog):
         self.empty.setVisible(not self.lines)
         self.empty.setText(result.get("message", ""))
         self.retry.setVisible(result.get("status") == "error")
-        self.lyric_hint.setText(tr("Die aktuelle Zeile folgt der Musik.") if self.synced and self.state.get("position") is not None else
-                                tr("Der Player meldet keine Wiedergabeposition.") if self.synced else
-                                tr("Songtext ohne Zeitmarken") if self.lines else "")
+        self.lyric_hint.setText(tr("The current line follows the music.") if self.synced and self.state.get("position") is not None else
+                                tr("The player reports no playback position.") if self.synced else
+                                tr("Lyrics without timestamps") if self.lines else "")
         for _, words in self.lines:
             item = QListWidgetItem(words or "♪")
             font = QFont(self.font())

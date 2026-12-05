@@ -56,16 +56,16 @@ QDialog#oliveSettingsPage QPlainTextEdit { background: #272e24; color: #bcc7b2;
 """
 
 TITLES = {
-    "wifi": (tr("WLAN"), tr("Verbinde den Rechner mit eurem Netzwerk.")),
-    "bluetooth": ("Bluetooth", tr("Lautsprecher und andere Geräte verbinden.")),
-    "sound": (tr("Ton & Lautsprecher"), tr("Lautstärke und Wiedergabegeräte auswählen.")),
-    "brightness": (tr("Bildschirm & Helligkeit"), tr("Helligkeit und Anzeige anpassen.")),
-    "energy": (tr("Energie & Leistung"), tr("Die richtige Balance für euren Rechner.")),
-    "system": (tr("Systeminformationen"), tr("Alles Wichtige über dieses Gerät.")),
-    "updates": (tr("Updates"), tr("System, Apps und Oberfläche aktualisieren.")),
-    "remote": (tr("Fernwartung"), tr("Zugriff für die Wartung im gleichen WLAN oder LAN.")),
-    "recovery": (tr("Wiederherstellung"), tr("Zur vorherigen Oberfläche zurückkehren.")),
-    "logs": (tr("Systemprotokolle"), tr("Ereignisse und Fehler dieses Starts ansehen.")),
+    "wifi": (tr("Wi-Fi"), tr("Connect this computer to your network.")),
+    "bluetooth": ("Bluetooth", tr("Connect speakers and other devices.")),
+    "sound": (tr("Sound & speakers"), tr("Choose volume and playback devices.")),
+    "brightness": (tr("Display & brightness"), tr("Adjust brightness and display.")),
+    "energy": (tr("Power & performance"), tr("The right balance for your computer.")),
+    "system": (tr("System information"), tr("Everything important about this device.")),
+    "updates": (tr("Updates"), tr("Update system, apps and desktop.")),
+    "remote": (tr("Remote support"), tr("Maintenance access on the same Wi-Fi or LAN.")),
+    "recovery": (tr("Recovery"), tr("Go back to the previous desktop.")),
+    "logs": (tr("System logs"), tr("View events and errors since this start.")),
 }
 
 
@@ -272,7 +272,7 @@ class DisplayPreview(QWidget):
         super().__init__()
         self.slider = slider
         self.setFixedHeight(142)
-        self.setAccessibleName(tr("Vorschau der Bildschirmhelligkeit"))
+        self.setAccessibleName(tr("Screen brightness preview"))
         slider.valueChanged.connect(self.update)
 
     def paintEvent(self, event):
@@ -332,8 +332,8 @@ def apply_soft_settings(page, key):
     body.addWidget(header)
 
     if key in ("wifi", "bluetooth"):
-        body.addWidget(panel(row(title, page.toggle, tr("Netzwerke verbinden") if key == "wifi" else tr("Geräte verbinden"))))
-        body.addWidget(row(text(tr("Netzwerke") if key == "wifi" else tr("Geräte"), "softSection"), page.scan))
+        body.addWidget(panel(row(title, page.toggle, tr("Connect networks") if key == "wifi" else tr("Connect devices"))))
+        body.addWidget(row(text(tr("Networks") if key == "wifi" else tr("Devices"), "softSection"), page.scan))
         fit_list(page.list)
         body.addWidget(page.list)
         page.list.show()
@@ -344,11 +344,11 @@ def apply_soft_settings(page, key):
         page.selection()
     elif key == "sound":
         page.level.setStyleSheet("font-size: 16px; font-weight: 500;")
-        body.addWidget(panel(page.level, page.slider, row(tr("Ton"), page.mute)))
-        body.addWidget(panel(row(tr("Automatisch wechseln"), page.auto_audio, tr("Bei einer neuen Bluetooth-Audioverbindung"))))
+        body.addWidget(panel(page.level, page.slider, row(tr("Sound"), page.mute)))
+        body.addWidget(panel(row(tr("Switch automatically"), page.auto_audio, tr("When a new Bluetooth audio device connects"))))
         fit_list(page.list, audio=True)
-        body.addWidget(section(tr("Wiedergabegeräte · Mehrfachauswahl möglich"), page.list))
-        page.reload.setText(tr("Neu laden"))
+        body.addWidget(section(tr("Playback devices · multiple selection possible"), page.list))
+        page.reload.setText(tr("Reload list"))
         body.addWidget(actions(page.reload, page.choose))
     elif key == "brightness":
         fit_list(page.list)
@@ -357,15 +357,15 @@ def apply_soft_settings(page, key):
         body.addWidget(panel(page.level, page.slider))
         body.addWidget(actions(page.reload, page.advanced))
     elif key == "energy":
-        body.addWidget(section(tr("Leistungsprofil"), panel(page.profile)))
+        body.addWidget(section(tr("Power profile"), panel(page.profile)))
         body.addWidget(page.availability)
         page.availability.setVisible(bool(page.availability.text()))
         body.addWidget(actions(page.advanced))
     elif key == "system":
         page.soft_info = {}
-        fields = (("version", tr("Oberflächenstand")), ("kernel", "Kernel"), ("architecture", tr("Architektur")),
-                  ("memory", tr("Arbeitsspeicher")), ("disk", tr("Systemlaufwerk")), ("last_update", tr("Letztes erfolgreiches Systemupdate")))
-        for heading, subset in ((tr("System"), fields[:3]), (tr("Speicher"), fields[3:5]), (tr("Aktualisierung"), fields[5:])):
+        fields = (("version", tr("Desktop version")), ("kernel", "Kernel"), ("architecture", tr("Architecture")),
+                  ("memory", tr("Memory")), ("disk", tr("System drive")), ("last_update", tr("Last successful system update")))
+        for heading, subset in ((tr("System"), fields[:3]), (tr("Storage"), fields[3:5]), (tr("Update status"), fields[5:])):
             rows = []
             for field, name in subset:
                 value = text("", "softCaption")
@@ -376,13 +376,13 @@ def apply_soft_settings(page, key):
             body.addWidget(section(heading, panel(*rows)))
         page.refresh()
     elif key == "updates":
-        body.addWidget(panel(text(tr("System aktualisieren")), text(tr("Systempakete, Anwendungen und Saar-Fighters-Oberfläche."), "softCaption")))
+        body.addWidget(panel(text(tr("Update system")), text(tr("System packages, applications and desktop."), "softCaption")))
         body.addWidget(actions(page.start))
         body.addWidget(page.output)
         page.output.setMinimumHeight(180)
     elif key == "remote":
         page.summary.setStyleSheet("font-size: 14px; font-weight: 500;")
-        body.addWidget(panel(row(page.summary, page.action, tr("Fernwartung im lokalen Netzwerk"))))
+        body.addWidget(panel(row(page.summary, page.action, tr("Remote support on your local network"))))
         page.soft_details_group = panel(page.details)
         body.addWidget(page.soft_details_group)
         page.soft_details_group.setVisible(bool(page.details.text()))
@@ -392,10 +392,10 @@ def apply_soft_settings(page, key):
     elif key == "recovery":
         page.summary.setStyleSheet("font-size: 20px; font-weight: 500;")
         body.addWidget(panel(page.summary, page.details))
-        body.addWidget(text(tr("Persönliche Dateien, Browserprofile und Systempakete bleiben erhalten."), "softCaption"))
+        body.addWidget(text(tr("Personal files, browser profiles and system packages are kept."), "softCaption"))
         body.addWidget(page.notice)
         page.notice.setVisible(bool(page.notice.text()))
-        page.action.setText(tr("Wiederherstellen"))
+        page.action.setText(tr("Restore"))
         page.action.setObjectName("confirm")
         body.addWidget(actions(page.reload, page.action))
         body.addWidget(page.output)

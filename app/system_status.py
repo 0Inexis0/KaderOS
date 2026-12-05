@@ -35,11 +35,11 @@ def snapshot(root=Path("/")):
         if version:
             break
     return {"kernel": platform.release(), "architecture": platform.machine(),
-            "version": version or read_text(root / "opt/saar-fighters/.revision") or tr("Nicht erfasst"),
+            "version": version or read_text(root / "opt/saar-fighters/.revision") or tr("Not recorded"),
             "memory_total": total, "memory_used": total - available if total and available is not None else None,
             "disk_total": disk_total, "disk_free": disk_free,
-            "last_update": read_text(root / "var/lib/saar-last-update") or tr("Noch kein erfolgreicher Updatezeitpunkt erfasst")}
+            "last_update": read_text(root / "var/lib/saar-last-update") or tr("No successful update recorded yet")}
 
 
 def gib(value):
-    return f"{value / 1024**3:.1f} GiB" if value is not None else tr("Nicht verfügbar")
+    return f"{value / 1024**3:.1f} GiB" if value is not None else tr("Not available")
