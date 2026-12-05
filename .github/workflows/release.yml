@@ -1,5 +1,9 @@
 name: Release
+# Runs when a release is published on GitHub or a version tag is pushed.
+# Adds the install instructions and setup-arch.sh to the release.
 on:
+  release:
+    types: [published]
   push:
     tags: ['v*.*.*']
 permissions:
@@ -11,9 +15,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check version tag
         run: '[[ "$GITHUB_REF_NAME" =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]]'
-      - name: Write release notes
+      - name: Write install instructions
         run: |
-          cat > notes.md <<NOTES
+          cat > install.md <<NOTES
+
+          <!-- kaderos-install -->
           ## Install / Installation
 
           **Existing Arch Linux** (no formatting, asks before changing anything):
@@ -24,7 +30,7 @@ jobs:
 
           **New computer:** download the ISO from the assets below (if attached for this version), write it to a USB stick and start the installer.
 
-          **Already installed:** open *Settings → Updates* and press *Start update*. Installed systems only ever install published releases.
+          **Already installed:** open *Settings → Updates* and press *Start update*. Installed systems only install published releases.
 
           ---
 
@@ -36,6 +42,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" --title "KaderOS ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --title "KaderOS ${GITHUB_REF_NAME#v}" --notes "" --verify-tag
+          fi
+          gh release view "$GITHUB_REF_NAME" --json body --jq .body > body.md
+          if ! grep -q 'kaderos-install' body.md; then
+            cat body.md install.md > notes.md
+            gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+          fi
           gh release upload "$GITHUB_REF_NAME" system/setup-arch.sh --clobber

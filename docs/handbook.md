@@ -282,8 +282,9 @@ ein bootfähiges System ein.
   [`0Inexis0/KaderOS`](https://github.com/0Inexis0/KaderOS),
   und zwar nur den neuesten veröffentlichten Release (ab v0.3.0). Auf dem Laptop
   sind kein Schlüssel und kein GitHub-Login nötig. Änderungen auf `main` erreichen
-  installierte Rechner erst, wenn ein Release veröffentlicht wird: Tag `vX.Y.Z`
-  pushen, der Workflow „Release“ legt den Release mit Installationsbefehl an.
+  installierte Rechner erst, wenn auf GitHub ein Release mit Tag `vX.Y.Z`
+  veröffentlicht wird. Der Workflow „Release“ ergänzt Installationsbefehl und
+  `setup-arch.sh`.
   Gibt es keinen neuen Release, werden trotzdem Systempakete und Flatpaks
   aktualisiert. Vor jedem Release den Workflow „Check launcher“ prüfen.
   Der Download wird auf vollständige Dateien und Syntax geprüft; das allgemeine
