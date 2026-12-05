@@ -1,5 +1,7 @@
 """Application and game-mode catalogs for the dashboard."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+
+import club_profile
 
 
 @dataclass(frozen=True)
@@ -24,9 +26,19 @@ SHORTCUTS = (
 )
 
 
-def application_catalog():
-    return list(SHORTCUTS)
+def application_catalog(profile=None):
+    profile = profile or club_profile.load()
+    apps = []
+    for app in SHORTCUTS:
+        if app.id == "club":
+            if not profile.website:
+                continue
+            if not profile.legacy and profile.name:
+                app = replace(app, description=profile.name)
+        apps.append(app)
+    return apps
 
 
-def gamemode_catalog():
-    return list(GAMEMODES)
+def gamemode_catalog(profile=None):
+    profile = profile or club_profile.load()
+    return list(GAMEMODES) if profile.has("rocket_launch") else []

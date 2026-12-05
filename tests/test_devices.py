@@ -12,7 +12,8 @@ from dbus_next import DBusError, Variant
 from backend import Backend, NM, NM_PATH, UP, UP_PATH, plain
 from hardware import security_mode, status_labels, wifi_password_valid
 from devices import AudioSheet, BluetoothSheet, DeviceClient, WifiSheet
-from main import CLUB_WEBSITE, Home, STYLE
+from main import Home, STYLE
+from club_profile import SAAR_FIGHTERS
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog
@@ -294,9 +295,9 @@ class DeviceScreenTests(unittest.TestCase):
             self.assertEqual(request.call_args.args[:2], ("bt_scan", {"enabled": False}))
 
     def test_website_uses_official_url(self):
-        self.assertEqual(self.home.command_for("club")[-2:], ["--new-window", CLUB_WEBSITE])
+        self.assertEqual(self.home.command_for("club")[-2:], ["--new-window", SAAR_FIGHTERS.website])
         self.assertNotEqual(self.home.command_for("club")[0], "firefox")
-        self.assertEqual(CLUB_WEBSITE, "https://www.saarfighters-as.de/")
+        self.assertEqual(SAAR_FIGHTERS.website, "https://www.saarfighters-as.de/")
 
     def test_late_reply_after_close_is_ignored(self):
         sheet = self.sheet(AudioSheet)

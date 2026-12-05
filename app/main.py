@@ -31,11 +31,11 @@ from notifications import NotificationCenter
 from notification_window import NotificationsDialog
 from notification_bridge import NotificationBridge
 from system_status import snapshot as system_snapshot
+import club_profile
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
 SOCKET = f"saar-home-{getattr(os, 'getuid', lambda: 0)()}"
-CLUB_WEBSITE = "https://www.saarfighters-as.de/"
 
 PATHS = {
     "gamemodes": '<path d="M7 7h10a4 4 0 0 1 4 3l1 6a2 2 0 0 1-3.4 1.7L16 15H8l-2.6 2.7A2 2 0 0 1 2 16l1-6a4 4 0 0 1 4-3Z"/><path d="M6 11h4M8 9v4"/><circle cx="16" cy="10" r=".7"/><circle cx="18" cy="12" r=".7"/>',
@@ -121,7 +121,10 @@ def button_icon(name, size=40):
     if name == "youtube":
         return QIcon(str(ASSETS / "youtube.png"))
     if name == "club":
-        return QIcon(str(ASSETS / "club-logo.gif"))
+        logo = club_profile.load().logo
+        if logo:
+            return QIcon(str(logo))
+        name = "web"
     flat_icon = ASSETS / "fluent" / f"{name}.svg"
     if flat_icon.is_file():
         return QIcon(str(flat_icon))
@@ -589,7 +592,7 @@ class AppsPage(QWidget):
         return max(1, (len(self.filtered) + self.page_size - 1) // self.page_size)
 
     def reload_apps(self):
-        self.applications = gamemode_catalog() if self.gamemodes else application_catalog()
+        self.applications = gamemode_catalog(self.home.profile) if self.gamemodes else application_catalog(self.home.profile)
         self.filter_apps()
 
     def filter_apps(self):
@@ -808,9 +811,10 @@ class Home(QWidget):
     def __init__(self, preview=False):
         super().__init__()
         self.preview = preview
+        self.profile = club_profile.load()
         configure_icons()
         self.setObjectName("home")
-        self.setWindowTitle("Saar-Fighters · Startseite")
+        self.setWindowTitle(f"{self.profile.title} · Startseite")
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
         self.setMinimumSize(800, 540)
         self.background = QSvgRenderer(str(ASSETS / "terrain.svg"))
@@ -832,12 +836,14 @@ class Home(QWidget):
         self.status_header = QWidget()
         header = QHBoxLayout(self.status_header)
         header.setContentsMargins(24, 12, 24, 0)
-        logo = QLabel()
-        logo.setPixmap(QPixmap(str(ASSETS / "club-logo.gif")).scaled(
-            56, 56, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
-        logo.setAccessibleName("Original-Logo der Saar-Fighters AS")
-        header.addWidget(logo)
-        brand = QLabel("SAAR-FIGHTERS\nAS e.V.")
+        if self.profile.logo:
+            logo = QLabel()
+            logo.setPixmap(QPixmap(str(self.profile.logo)).scaled(
+                56, 56, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+            logo.setAccessibleName(self.profile.logo_description)
+            header.addWidget(logo)
+        brand = QLabel(self.profile.header)
+        brand.setTextFormat(Qt.TextFormat.PlainText)
         brand.setStyleSheet("font-size: 14px; font-weight: 800; letter-spacing: 2px; color: #c3b48b;")
         header.addWidget(brand)
         header.addStretch()
@@ -903,14 +909,20 @@ class Home(QWidget):
             ("settings", "Einstellungen", "WLAN, Bluetooth, Ton, Bildschirm & Updates", "settings", False),
         ]
         self.tiles = {}
+        games = bool(gamemode_catalog(self.profile))
         for i, (symbol, title, subtitle, action, accent) in enumerate(specs):
+            if action == "gamemodes" and not games:
+                continue
             tile = Tile(symbol, title, subtitle, lambda checked=False, a=action: self.launch(a), accent)
             tile.setMinimumWidth(150)
             self.tiles[action] = tile
             if action == "gamemodes":
                 grid.addWidget(tile, 1, 0, 1, 2)
-            else:
+            elif games:
                 grid.addWidget(tile, 0, 0 if action == "apps" else 1)
+            else:
+                # Without games, Apps and Settings use both rows.
+                grid.addWidget(tile, 0, 0 if action == "apps" else 1, 2, 1)
         self.music_dialog = None
         self.artwork_loader = ArtworkLoader(self)
         self.music_tile = MusicTile(lambda action: self.quick_action("media", action), self.show_music, self)
@@ -1083,7 +1095,7 @@ class Home(QWidget):
             "rocket": [sys.executable, str(HERE / "rocket.py")],
             "web": browser_command("https://start.duckduckgo.com"),
             "files": ["dolphin", str(Path.home())],
-            "club": browser_command(CLUB_WEBSITE),
+            "club": browser_command(self.profile.website or "about:blank"),
             "youtube": browser_command("https://www.youtube.com/"),
             "install": [sys.executable, str(HERE.parent / "installer/ui.py")],
         }[action]

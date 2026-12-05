@@ -52,6 +52,7 @@ REQUIRED = (
     "app/slideshow.py", "app/idle_watch.py", "app/assets/slideshow/credits.json",
     "app/assets/slideshow/airsoft-shooter.jpg", "app/assets/slideshow/airsoft-squad.jpg",
     "app/assets/slideshow/airsoft-team.jpg",
+    "app/club_profile.py",
     "app/main.py", "app/applications.py", "app/devices.py", "app/backend.py", "app/hardware.py", "app/brightness.py", "app/audio.py",
     "app/media.py", "app/media_content.py", "app/music_player.py",
     "app/assets/terrain.svg", "app/assets/home.svg", "app/assets/club-logo.gif",
