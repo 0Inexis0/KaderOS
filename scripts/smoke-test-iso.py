@@ -122,8 +122,11 @@ CHECKS = {
     "apps": "flatpak info --system com.spotify.Client >/dev/null && flatpak info --system com.brave.Browser >/dev/null"
             " && flatpak info --system com.rustdesk.RustDesk >/dev/null",
     "installer": "test -x /usr/local/libexec/saar-install",
-    "no_failed_units": "test \"$(systemctl list-units --failed --no-legend | wc -l)\" = 0"
-                       " || { systemctl list-units --failed --no-legend; false; }",
+    # systemd tries to attach the virtual CD drive as a loop device; that only
+    # happens when the ISO is a CD and says nothing about KaderOS.
+    "no_failed_units": "failed=$(systemctl list-units --failed --no-legend --plain"
+                       " | grep -v '^systemd-loop@.*-block-sr[0-9]*\\.service'); "
+                       "test -z \"$failed\" || { echo \"$failed\"; false; }",
 }
 
 
