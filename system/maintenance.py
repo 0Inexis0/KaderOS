@@ -256,17 +256,21 @@ def restore_surface(root=Path("/"), expected=None):
     print(tr("Desktop restored. Please restart the computer. Personal data and system packages were not changed."))
 
 
-def remote_help():
-    """The internet remote help module; loaded by path because this file also
-    runs as /usr/local/libexec/saar-maintenance-admin.py."""
-    for path in (Path(__file__).resolve().parent / "remote_help.py",
-                 Path("/opt/saar-fighters/system/remote_help.py")):
+def system_module(name):
+    """A module of system/, loaded by path because this file also runs as
+    /usr/local/libexec/saar-maintenance-admin.py."""
+    for path in (Path(__file__).resolve().parent / f"{name}.py",
+                 Path(f"/opt/saar-fighters/system/{name}.py")):
         if path.is_file():
-            spec = importlib.util.spec_from_file_location("kaderos_remote_help", path)
+            spec = importlib.util.spec_from_file_location(f"kaderos_{name}", path)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             return module
     raise RuntimeError(tr("Remote help is not installed yet. Please run the system update first."))
+
+
+def remote_help():
+    return system_module("remote_help")
 
 
 def command(args):
@@ -336,7 +340,7 @@ def set_ssh(enabled, root=Path("/"), run=command):
 def main():
     args = sys.argv[1:]
     if not args or args[0] not in ("status", "install", "restore", "restore-previous", "enable-ssh",
-                                 "disable-ssh", "install-remote", "remote-pair", "remote-unpair"):
+                                 "disable-ssh", "install-remote", "remote-pair", "remote-unpair", "apply-club"):
         raise SystemExit(tr("Maintenance action not allowed"))
     action = args[0]
     if action == "restore":
@@ -366,6 +370,8 @@ def main():
         remote_help().pair()
     elif action == "remote-unpair":
         remote_help().unpair()
+    elif action == "apply-club":
+        system_module("club_setup").apply()
     else:
         set_ssh(action == "enable-ssh")
 

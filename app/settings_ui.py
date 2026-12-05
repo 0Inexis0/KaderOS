@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QFrame, QWidget, QLabel, QVBoxLayout, QHBoxLayout
                               QBoxLayout)
 import shiboken6
 from i18n import tr
+import club_profile
 import theme
 
 
@@ -64,9 +65,10 @@ TITLES = {
     "energy": (tr("Power & performance"), tr("The right balance for your computer.")),
     "system": (tr("System information"), tr("Everything important about this device.")),
     "updates": (tr("Updates"), tr("Update system, apps and desktop.")),
-    "remote": (tr("Remote support"), tr("Maintenance access on the same Wi-Fi or LAN.")),
+    "remote": (tr("Remote support"), tr("Maintenance access on the local network or over the internet.")),
     "recovery": (tr("Recovery"), tr("Go back to the previous desktop.")),
     "logs": (tr("System logs"), tr("View events and errors since this start.")),
+    "club": (tr("Club"), tr("Name, logo, colour, website and language of your club.")),
 }
 
 
@@ -294,7 +296,7 @@ class DisplayPreview(QWidget):
         font = painter.font()
         font.setPixelSize(12)
         painter.setFont(font)
-        painter.drawText(monitor, Qt.AlignmentFlag.AlignCenter, "SAAR-FIGHTERS")
+        painter.drawText(monitor, Qt.AlignmentFlag.AlignCenter, club_profile.load().title.upper())
         painter.setPen(QPen(theme.qcolor("#414b34"), 7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawLine(self.width() // 2 - 30, 131, self.width() // 2 + 30, 131)
 
@@ -390,6 +392,15 @@ def apply_soft_settings(page, key):
         page.details.setVisible(bool(page.details.text()))
         body.addWidget(page.notice)
         page.notice.setVisible(bool(page.notice.text()) and page.snapshot.get("live", False))
+        if page.internet is not None:
+            body.addWidget(text(tr("Help over the internet"), "softSection"))
+            page.internet.setStyleSheet("font-size: 14px; font-weight: 500;")
+            body.addWidget(panel(row(page.internet, page.internet_action,
+                                     tr("Send the link or QR code to your maintainer.")), page.link, page.qr))
+            page.link.setVisible(bool(page.link.text()))
+            page.qr.setVisible(bool(page.link.text()) and not page.qr.pixmap().isNull())
+            body.addWidget(panel(row(tr("Screen help"), page.screen_help,
+                                     tr("Opens RustDesk. Tell your maintainer the ID and password shown there."))))
     elif key == "recovery":
         page.summary.setStyleSheet("font-size: 20px; font-weight: 500;")
         body.addWidget(panel(page.summary, page.details))
@@ -400,6 +411,9 @@ def apply_soft_settings(page, key):
         page.action.setObjectName("confirm")
         body.addWidget(actions(page.reload, page.action))
         body.addWidget(page.output)
+    elif key == "club":
+        body.addWidget(panel(page.summary))
+        body.addWidget(actions(page.change))
     elif key == "logs":
         body.addWidget(page.source)
         page.source.show()

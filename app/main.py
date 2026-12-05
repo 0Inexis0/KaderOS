@@ -24,6 +24,7 @@ from runtime_health import record as record_health, categories as error_categori
 from browser import browser_command
 from application_runner import application_command
 from maintenance import MaintenancePage
+from onboarding import ClubPage, ClubSetup
 from devices import NoticeLabel
 from system_settings import DisplaySheet, EnergySheet, SystemSheet
 from settings_ui import apply_soft_settings
@@ -687,6 +688,7 @@ class SettingsDialog(QDialog):
                 ("power", tr("Power && performance"), "energy"),
             )),
             (tr("General"), (
+                ("settings", tr("Club"), "club"),
                 ("settings", tr("System information"), "system"),
             )),
             (tr("Maintenance"), (
@@ -790,6 +792,8 @@ class SettingsDialog(QDialog):
             self.page = self.update_page
         elif section in ("remote", "recovery"):
             self.page = MaintenancePage(self, self.home.preview, section)
+        elif section == "club":
+            self.page = ClubPage(self, self.home.preview)
         else:
             self.page = {"wifi": WifiSheet, "bluetooth": BluetoothSheet,
                          "sound": AudioSheet, "brightness": DisplaySheet, "logs": LogsSheet,
@@ -1081,6 +1085,11 @@ class Home(QWidget):
         self.notification_badge.setVisible(count > 0)
         self.notification_button.set_status(
             tr("Open notifications: {0} unread", count) if count else tr("Open notifications: no unread messages"))
+
+    def start_club_setup(self):
+        setup = ClubSetup(self, self.preview)
+        setup.resize(self.size())
+        setup.exec()
 
     def show_status_section(self, section):
         dialog = SettingsDialog(self, section)
@@ -1417,6 +1426,9 @@ def main():
         window.showMaximized()
         # Confirms a working desktop to the update guard after an update.
         QTimer.singleShot(health.DELAY_MS, health.confirm)
+        # A new installation asks for its club first (not on the live USB).
+        if window.profile.onboarding_pending and not Path("/etc/saar-live").exists():
+            QTimer.singleShot(800, window.start_club_setup)
     if args.screenshot:
         def capture():
             args.screenshot.parent.mkdir(parents=True, exist_ok=True)

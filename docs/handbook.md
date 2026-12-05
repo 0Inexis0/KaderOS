@@ -114,6 +114,19 @@ without this file are treated as the original Saar-Fighters installation: German
 Saar-Fighters logo and website, Rocket Launch and the airsoft slideshow. A
 damaged profile never stops the desktop from starting.
 
+New installations (ISO and the Arch setup) write a neutral profile with
+`onboarding_pending`. The home screen then opens the setup assistant
+(`app/onboarding.py`): language, name, logo, colour and website. It writes a
+draft to `~/.local/state/kaderos/club-draft/`; `saar-maintenance apply-club`
+(maintenance password) checks it without following links (logo type and size,
+profile rules) and installs `club.json` and the logo, sets the system language
+and restarts the home screen. *Settings → Club* opens the assistant again. On the
+Saar-Fighters laptop it offers to set the computer up for another club.
+
+Colour designs (`app/theme.py`) turn the olive hues of the original palette
+towards the club colour and keep every lightness; olive is the unchanged
+original. New clubs get a calm backdrop instead of the camouflage.
+
 Interface texts are written in English in the code and wrapped in `tr()`.
 `app/locales/de.json` holds the German translations. `tests/test_i18n.py`
 checks that every text has a German translation with matching placeholders.

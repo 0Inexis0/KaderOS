@@ -47,17 +47,24 @@ when there is no new release. No GitHub account is needed.
 
 ## Your club
 
-Each installation reads its club profile from `/etc/saar-fighters/club.json`:
-name, logo, website, language (English or German) and optional features. A
-setup assistant for clubs is in progress. Installations made before club
-profiles existed keep their original Saar-Fighters look automatically.
+On the first start a short assistant asks for the club's language, name,
+logo, colour and website; *Settings → Club* changes them later. Nothing
+technical is needed, only the maintenance password chosen during installation.
+The details are stored in `/etc/saar-fighters/club.json`. Installations made
+before club profiles existed keep their original Saar-Fighters look
+automatically.
 
 ## Remote maintenance
 
 Updates enable SSH access on the local network (port 2222), only with the
 operator's SSH key. If you run KaderOS for your own computers, replace the
-public key first. [Setup, diagnostics and opt-out](docs/ssh-access.md).
-Settings also show the SSH status and can restore the previous desktop
+public key first. *Settings → Remote support → Request help* adds help over the
+internet with Tailscale (a link or QR code for the maintainer), and *Screen
+help* opens RustDesk. [Setup, diagnostics and opt-out](docs/ssh-access.md).
+
+A desktop that does not start after an update is rolled back automatically,
+and the `kaderos` command (status, update, restore, repair, logs) works over
+SSH even when the desktop is broken
 ([maintenance and recovery](docs/maintenance.md)).
 
 ---

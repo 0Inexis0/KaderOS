@@ -74,9 +74,14 @@ def qcolor(hex_color):
     return QColor(color(hex_color))
 
 
+# Style sheets that start with this marker keep their colours, for example the
+# colour samples of the setup assistant.
+EXACT = "/* exact colours */"
+
+
 def recolor(text):
     """Recolour every #rrggbb colour in a style sheet or SVG document."""
-    if not text or THEMES[current()] is None:
+    if not text or THEMES[current()] is None or text.startswith(EXACT):
         return text
     return HEX.sub(lambda m: color(m.group(0)), text)
 

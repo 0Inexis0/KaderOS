@@ -48,7 +48,7 @@ class SoftSettingsTests(unittest.TestCase):
         return self.dialog.page
 
     def test_all_categories_fit_and_keep_navigation_at_two_sizes(self):
-        expected = ["wifi", "bluetooth", "sound", "brightness", "energy", "system",
+        expected = ["wifi", "bluetooth", "sound", "brightness", "energy", "club", "system",
                     "updates", "remote", "recovery", "logs"]
         self.assertEqual(list(self.dialog.nav_buttons), expected)
         for width, height in ((1040, 760), (768, 516)):
