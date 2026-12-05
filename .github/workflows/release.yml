@@ -31,12 +31,6 @@ jobs:
           **New computer:** download the ISO from the assets below (if attached for this version), write it to a USB stick and start the installer.
 
           **Already installed:** open *Settings → Updates* and press *Start update*. Installed systems only install published releases.
-
-          ---
-
-          **Bereits installiertes Arch Linux:** obigen Befehl im Terminal ausführen.
-          **Neuer Rechner:** ISO unten herunterladen, auf einen USB-Stick schreiben und installieren.
-          **Schon installiert:** *Einstellungen → Updates → Update starten*.
           NOTES
       - name: Publish release
         env:

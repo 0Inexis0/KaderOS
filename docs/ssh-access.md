@@ -1,78 +1,78 @@
-# SSH-Fernwartung im lokalen Netz
+# SSH remote support on the local network
 
-Der System-Update-Knopf installiert OpenSSH und richtet einen eigenen Dienst
-`saar-sshd.service` auf Port **2222** ein. Die Anmeldung erfolgt als `wartung`
-mit dem zum öffentlichen Schlüssel unter `system/ssh/support_ed25519.pub`
-gehörenden privaten Schlüssel. Passwortanmeldung und Root-Anmeldung sind gesperrt.
+The system update installs OpenSSH and sets up a separate service
+`saar-sshd.service` on port **2222**. Login is as `wartung` with the private key
+that belongs to the public key in `system/ssh/support_ed25519.pub`. Password
+login and root login are disabled.
 
-## Auf einem bereits installierten Vereinslaptop
+## On an installed club laptop
 
-1. Unter Einstellungen das Systemupdate ausführen und auf Erfolg warten.
-2. Bei Versionen ohne diese SSH-Erweiterung das Systemupdate **ein zweites Mal**
-   ausführen. Der erste Durchlauf ersetzt den alten Updater. Erst dessen nächster
-   Aufruf kann OpenSSH installieren und den neuen Einrichtungsschritt starten.
-3. Die Update-Ausgabe zeigt die lokale IP-Adresse und den Hostschlüssel-Fingerabdruck.
+1. Run the system update in Settings and wait for success.
+2. On very old versions without this SSH extension, run the system update **a
+   second time**. The first run replaces the old updater; only its next run can
+   install OpenSSH and the new setup step.
+3. The update output shows the local IP address and the host key fingerprint.
 
-Es ist kein Terminalbefehl und kein Neustart auf dem Laptop nötig. Beide Geräte
-müssen im selben erreichbaren lokalen Netz sein; Gast-WLAN und Client-Isolation
-können Verbindungen verhindern. Die vorhandene Passwortfreigabe des Systemupdates
-bleibt erforderlich. Ein Fehler beim SSH-Start lässt den Update-Lauf fehlschlagen.
+No terminal command and no restart on the laptop are needed. Both devices must
+be in the same reachable local network; guest Wi-Fi and client isolation can
+prevent connections. The update still needs the maintenance password. A failed
+SSH start makes the update fail.
 
-Auf dem Wartungsrechner:
+On the maintenance computer:
 
 ```sh
 ssh -i ~/.ssh/saar_fighters_support_ed25519 -p 2222 wartung@LAPTOP-IP
 ```
 
-Der private Schlüssel wird ausschließlich auf dem Wartungsrechner aufbewahrt.
-Der erstmalige Hostschlüssel kann mit dem Fingerabdruck in der Update-Ausgabe
-verglichen werden. Spätere Änderungen an diesem Schlüssel müssen geprüft werden.
+Keep the private key only on the maintenance computer. Compare the first host
+key with the fingerprint from the update output. Check any later change of
+that key.
 
-## Firefox untersuchen
+## Inspect the browser
 
-Nach der SSH-Anmeldung liefert dieser feste Befehl ohne zusätzliche Passwortabfrage
-einen JSON-Bericht:
+After logging in over SSH, this fixed command returns a JSON report without an
+extra password prompt:
 
 ```sh
 sudo -n /usr/local/libexec/saar-diagnose-firefox
 ```
 
-Er liest Paketversionen, RAM/Swap, Grafikgeräte, passende Kernelmeldungen aus dem
-aktuellen und vorherigen Start sowie ausgewählte Metadaten der letzten zehn
-lokalen Firefox-Absturzberichte. Browser-URLs, Cookies, Passwörter, Sitzungsdateien
-und rohe Speicherabbilder werden nicht ausgelesen. Es erfolgt kein Upload.
-Andere Administratorbefehle benötigen weiterhin das Wartungspasswort.
+It reads package versions, RAM/swap, graphics devices, matching kernel messages
+from the current and previous boot and selected metadata of the last ten local
+crash reports. Browser URLs, cookies, passwords, session files and raw memory
+dumps are not read. Nothing is uploaded. Other admin commands still need the
+maintenance password.
 
-## Geltungsbereich und Abschalten
+## Scope and opt-out
 
-In **Einstellungen → Fernwartung** werden Status und IP-Adressen angezeigt.
-Die Fernwartung lässt sich dort mit Wartungspasswort ein- und ausschalten.
-[Wiederherstellung und separate Wartungsoberfläche](maintenance.md).
+**Settings → Remote support** shows the state and IP addresses and switches
+remote support on or off with the maintenance password
+([recovery and the separate maintenance tool](maintenance.md)).
 
-- Zugelassen sind IPv4-Quellen aus `10.0.0.0/8`, `172.16.0.0/12`,
-  `192.168.0.0/16` und localhost. IPv6 ist für diesen Dienst deaktiviert.
-- Es werden keine Routerfreigaben, Cloud-Tunnel oder VPN-Konten eingerichtet.
-- Der normale `sshd`-Dienst und seine Konfiguration werden nicht verändert.
-- Im Live-ISO bleibt die Fernwartung aus. Sie wird auf installierten Systemen
-  beim Systemupdate aktiviert und startet anschließend auch nach einem Neustart.
-- Der enthaltene öffentliche Schlüssel gehört dem Betreiber dieses Repositorys.
-  **Wer das Projekt für eigene Rechner übernimmt, muss ihn vor dem Update durch
-  den eigenen öffentlichen Schlüssel ersetzen.** Eine Kopie des Repositorys
-  erhält keinen privaten Schlüssel, installiert aber sonst dieselbe Zugangsberechtigung.
+- Allowed are IPv4 sources from `10.0.0.0/8`, `172.16.0.0/12`,
+  `192.168.0.0/16` and localhost. IPv6 is disabled for this service.
+- No router port forwarding, cloud tunnels or VPN accounts are set up.
+- The normal `sshd` service and its configuration are not changed.
+- In the live ISO remote support stays off. On installed systems it is enabled
+  by the system update and keeps running after a restart.
+- The included public key belongs to the operator of this repository. **If you
+  run KaderOS on your own computers, replace it with your own public key before
+  updating.** A copy of the repository gets no private key but otherwise
+  installs the same access permission. Per-club keys are planned.
 
-Die Administration kann die Fernwartung dauerhaft ausschalten:
+An administrator can switch remote support off permanently:
 
 ```sh
 sudo touch /etc/saar-fighters/ssh/disabled
 sudo systemctl disable --now saar-sshd.service
 ```
 
-Weitere Updates respektieren diese Datei. Zum erneuten Aktivieren wird sie durch
-die Administration entfernt und das Systemupdate ausgeführt.
+Later updates respect this file. To enable it again, an administrator removes the
+file and runs the system update.
 
-## Prüfgrenzen
+## Test limits
 
-Die automatisierten Tests prüfen Dateieinrichtung, Wiederholung, Opt-out,
-Live-System-Sperre und Fehlerfälle. Der Linux-Integrationstest startet einen echten
-OpenSSH-Server mit temporären Testschlüsseln und testet erfolgreiche und abgewiesene
-Anmeldungen. Das ersetzt keine Verbindung zum konkreten Vereinslaptop.
+The automated tests check file setup, repetition, opt-out, the live system lock
+and error cases. The Linux integration test starts a real OpenSSH server with
+temporary test keys and tests successful and rejected logins. This does not
+replace a connection to the actual club laptop.

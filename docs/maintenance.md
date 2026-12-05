@@ -1,86 +1,74 @@
-# Fernwartung und Wiederherstellung
+# Remote support and recovery
 
-Die Einstellungen enthalten die Bereiche **Fernwartung** und **Wiederherstellen**.
-Sie werden über das normale Systemupdate ausgeliefert. Nach dem Update die
-Oberfläche durch einen Neustart neu laden. Bei Installationen mit dem alten
-Updater ohne SSH-Erweiterung sind weiterhin einmalig zwei Update-Durchläufe nötig.
+Settings contain the pages **Remote support** and **Recovery**. They are
+delivered through the normal system update. Restart after the update to reload
+the desktop.
 
-## Fernwartung
+## Remote support
 
-Die Seite fragt den Zustand von `saar-sshd.service` und die aktuellen lokalen
-IPv4-Adressen ab. Sie zeigt den SSH-Aufruf für Port 2222 und das Konto `wartung`.
-Ein aktiver Dienst bedeutet nicht, dass eine Verbindung von einem anderen Gerät
-bereits getestet wurde. Beide Geräte benötigen ein gegenseitig erreichbares Netz.
+The page reads the state of `saar-sshd.service` and the current local IPv4
+addresses. It shows the SSH command for port 2222 and the `wartung` account. An
+active service does not mean a connection from another device has been tested.
+Both devices need a network in which they can reach each other.
 
-Ein- und Ausschalten verlangt das Wartungspasswort. Das Ausschalten setzt
-`/etc/saar-fighters/ssh/disabled` und stoppt sowie deaktiviert den Dienst.
-Weitere Systemupdates respektieren die Auswahl. Bestehende SSH-Sitzungen können
-weiterlaufen; neue Verbindungen werden nach dem Stoppen nicht mehr angenommen.
-Beim Einschalten bleiben Schlüsselanmeldung und die bisherigen Netzgrenzen erhalten.
+Switching on or off asks for the maintenance password. Switching off creates
+`/etc/saar-fighters/ssh/disabled` and stops and disables the service. Later
+system updates respect this choice. Existing SSH sessions may continue; new
+connections are refused after the stop. Switching on keeps key-only login and
+the network limits.
 
-## LAN-Fernwartung und Update
+The page shows the change only after successful approval and a fresh status
+read. Remote support stays limited to the same Wi-Fi or LAN. Updates stop and
+uninstall the Tailscale component that was briefly used before and remove its
+address range from the SSH configuration. An existing SSH opt-out is kept.
 
-Die Seite zeigt einen Ein/Aus-Schalter und bei aktivem SSH die lokale IP-Adresse.
-Die Änderung wird erst nach erfolgreicher Passwortfreigabe und Statusabfrage
-angezeigt. Die Fernwartung bleibt auf das gleiche WLAN oder LAN beschränkt.
-Das Update stoppt und deinstalliert die zuvor eingeführte Tailscale-Komponente
-und entfernt deren Netzbereich aus der SSH-Konfiguration. Ein bestehendes
-SSH-Opt-out bleibt erhalten.
+Missing OpenSSH packages are installed with the full Arch update. The updater
+first updates the desktop and installs the maintenance tools before package
+updates start. A signature error triggers exactly one new download with an empty
+temporary cache and `geo.mirror.pkgbuild.com`. Signature rules and the permanent
+mirror list stay unchanged. If that also fails, the update is reported as failed.
 
-Fehlende OpenSSH-Pakete werden beim vollständigen Arch-Update installiert. Der neue Updater aktualisiert zuerst die Oberfläche und installiert die
-Wartungswerkzeuge, bevor Paketupdates starten. Ein Signaturfehler löst genau einen
-erneuten Download mit leerem temporärem Cache und `geo.mirror.pkgbuild.com` aus.
-Signaturregeln und die dauerhafte Mirrorliste bleiben unverändert. Scheitert auch
-dieser Versuch, wird das Update als fehlgeschlagen gemeldet.
+**Migration when an old updater is blocked:** a very old updater can fail before
+its GitHub step. Run `sudo python /usr/local/libexec/saar-update-custom.py` once.
+The old helper then only replaces the files. Afterwards start the system update
+from the dashboard; it now runs the new order including the maintenance setup.
 
-**Migration bei blockiertem alten Updater:** Ein noch alter Updater kann weiterhin
-vor dem GitHub-Schritt scheitern. Nach Veröffentlichung der neuen Version einmal
-`sudo python /usr/local/libexec/saar-update-custom.py` ausführen. Beim ersten Lauf
-ersetzt der alte Helfer nur die Dateien. Danach das Dashboard-Systemupdate starten;
-nun läuft die neue Reihenfolge einschließlich der Wartungseinrichtung.
+## Restore the desktop
 
-## Oberfläche wiederherstellen
+Before a desktop update, the previous project state is saved in
+`/var/lib/saar-fighters-update/previous`. New backups contain file checksums. The
+page shows the current and the saved version and only offers a restore for a
+readable, structurally valid backup. Older backups without checksums are also
+checked for syntax and local Python modules. This does not prove that the
+version ran without problems on the specific laptop.
 
-Vor einem Oberflächenupdate wird der vorherige Projektstand unter
-`/var/lib/saar-fighters-update/previous` gesichert. Neue Sicherungen enthalten
-Dateiprüfsummen. Die Seite zeigt aktuelle und gesicherte Version und bietet eine
-Wiederherstellung nur bei einer lesbaren, strukturell gültigen Sicherung an.
-Ältere Sicherungen ohne Prüfsummen werden zusätzlich anhand von Syntax und
-lokalen Python-Modulen geprüft. Das beweist nicht, dass diese Version auf dem
-konkreten Laptop störungsfrei gelaufen ist.
+After explicit confirmation and the maintenance password, the app, taskbar,
+design and related helpers are reset. The backup id is checked again so that an
+update in between cannot silently pick another backup. A shared lock prevents
+parallel updates and maintenance changes; the operation blocks normal suspend
+and shutdown.
 
-Nach ausdrücklicher Bestätigung und Wartungspasswort werden App, Taskleiste,
-Design und zugehörige Darstellungshelfer zurückgesetzt. Die Sicherungskennung
-wird erneut geprüft, damit ein zwischenzeitliches Update nicht unbemerkt eine
-andere Sicherung auswählt. Ein gemeinsames Schloss verhindert parallele Updates
-und Wartungsänderungen; der Vorgang blockiert normales Einschlafen und Herunterfahren.
+Personal files, browser profiles, the Spotify sign-in, system packages, SSH,
+maintenance tools and the current updater are not reset. Restart the computer
+afterwards. A later system update installs the newest release again.
 
-Persönliche Dateien, Browserprofile, Spotify-Anmeldung, Systempakete, SSH,
-Wartungswerkzeuge und der aktuelle Updater werden nicht zurückgesetzt.
-Anschließend den Rechner neu starten. Ein später ausdrücklich gestartetes
-Systemupdate installiert wieder den neuesten Stand, auch wenn dessen
-Updater-Versionsnummer unverändert ist.
+If a file exchange fails, files already replaced are restored. After a power
+loss or a failed rollback a maintenance marker stays in place, and further
+changes are blocked until an administrator has checked the state.
 
-Schlägt ein Dateiaustausch fehl, werden bereits ersetzte Dateien zurückgenommen.
-Bei einem Stromausfall oder einer fehlgeschlagenen Rücknahme bleibt eine
-Wartungsmarkierung bestehen. Weitere Änderungen werden dann blockiert, bis
-die Administration den Zustand geprüft hat.
+## If the home screen no longer starts
 
-## Wenn die Startseite nicht mehr startet
+The separate entry **Saar-Fighters Wartung** (maintenance) is installed outside
+the desktop and kept during a restore. Open it through the KDE application
+search, usually `Alt` + `Space`, and search for "Wartung". It works like the
+settings pages. This does not replace repairing a Linux system that no longer
+boots.
 
-Der separate Eintrag **Saar-Fighters Wartung** wird außerhalb der Oberfläche
-installiert und bei einer Wiederherstellung beibehalten. Er lässt sich über die
-KDE-Anwendungssuche öffnen, üblicherweise mit `Alt` + `Leertaste` und der Suche
-nach „Saar-Fighters Wartung“. Die Bedienung entspricht den Einstellungsseiten.
-Das ersetzt keine Wiederherstellung eines nicht mehr startenden Linux-Systems.
+## Implementation and tests
 
-## Umsetzung und Prüfung
-
-- Öffentlicher Status unter `/var/lib/saar-fighters/surface-status.json` enthält
-  nur Versions- und Sicherungsinformationen; der Sicherungsordner bleibt geschützt.
-- Polkit erlaubt Änderungen nur nach Administratorfreigabe über den festen
-  Helfer `/usr/local/libexec/saar-maintenance` mit begrenzten Aktionen.
-- Der vorhandene SSH-Einrichtungsschritt installiert die neuen Wartungswerkzeuge
-  auch beim ersten Update einer Installation mit dem bisherigen SSH-Updater.
-- Tests prüfen Wiederherstellung, Rücknahme bei Dateifehlern, geänderte Sicherungen,
-  fehlende Module und Prüfsummen, Nutzerdatenerhalt, SSH-Opt-out und UI-Bediensperren.
+- The public status file `/var/lib/saar-fighters/surface-status.json` only
+  contains version and backup information; the backup folder stays protected.
+- Polkit allows changes only after admin approval through the fixed helper
+  `/usr/local/libexec/saar-maintenance` with a limited set of actions.
+- Tests cover restore, rollback on file errors, changed backups, missing modules
+  and checksums, keeping user data, SSH opt-out and UI locks.

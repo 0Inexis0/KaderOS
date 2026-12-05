@@ -1,48 +1,68 @@
 <div align="center">
 
-<img src="app/assets/club-logo.gif" width="80" alt="Saar-Fighters AS e.V.">
+# KaderOS
 
-# Saar-Fighters OS
+**A simple Linux desktop for clubs, built on Arch Linux.**
 
-**Der einfache Vereinsdesktop auf Arch Linux.**
-
-[![Version](https://img.shields.io/badge/Version-0.2.0-a5a77a?style=flat-square)](https://github.com/0Inexis0/KaderOS/releases/latest)
+[![Release](https://img.shields.io/github/v/release/0Inexis0/KaderOS?style=flat-square&color=a5a77a)](https://github.com/0Inexis0/KaderOS/releases/latest)
 ![Arch Linux](https://img.shields.io/badge/Arch_Linux-x86__64-35372c?style=flat-square&logo=archlinux&logoColor=c3b48b)
-![Sprache](https://img.shields.io/badge/Sprache-Deutsch-35372c?style=flat-square)
+![Languages](https://img.shields.io/badge/Languages-English_%7C_Deutsch-35372c?style=flat-square)
 
-[**ISO herunterladen**](https://github.com/0Inexis0/KaderOS/releases/latest) · [Installation](docs/installation.md) · [Verein](https://www.saarfighters-as.de/)
+[**Download**](https://github.com/0Inexis0/KaderOS/releases/latest) · [Installation](docs/installation.md) · [Handbook](docs/handbook.md)
 
 </div>
 
-![Saar-Fighters Desktop](docs/desktop.png)
+![KaderOS home screen](docs/desktop.png)
 
-Die Kachel „Apps“ zeigt Rocket Launch, Spotify, Internet, YouTube, Dateien und Vereinswebseite direkt auf der gesamten Dashboard-Fläche. Suche und Seitenwechsel halten die Übersicht einfach. Die Spielkonsole startet lokal und offline. WLAN, Bluetooth, Lautstärke, Bildschirmhelligkeit und Updates gemeinsam in der Kachel „Einstellungen“. Matte Olive-Optik, große Buttons und gemeinsame Updates für System und Oberfläche.
+KaderOS turns a laptop into a shared club computer that anyone can use without
+technical knowledge: large buttons instead of a crowded desktop, music, web,
+YouTube, files, Wi-Fi, Bluetooth, sound, display and updates in one place.
+Every club sets it up with its own name, logo, colours, website and language.
 
-## Loslegen
+## Get started
 
-**Neuer Rechner:** Im [Release](https://github.com/0Inexis0/KaderOS/releases/latest) das Download-Skript starten. Es lädt und verbindet die ISO-Teile automatisch. Die fertige ISO auf einen USB-Stick schreiben, starten und installieren – Spotify ist dabei, die Installation geht offline.
+**New computer:** download the ISO from the
+[latest release](https://github.com/0Inexis0/KaderOS/releases/latest), write it
+to a USB stick, start the computer from it and press *Install on this computer*.
+Spotify is included and the installation works offline.
 
-**Arch bereits installiert:**
+**Arch Linux already installed:**
 
 ```bash
 curl -fsSL https://github.com/0Inexis0/KaderOS/releases/latest/download/setup-arch.sh | sudo bash
 ```
 
-Der Einzeiler fragt vor Änderungen nach und formatiert keine Laufwerke. Das Wartungspasswort legst du selbst fest. Updates benötigen keinen GitHub-Login. Installierte Rechner beziehen ausschließlich veröffentlichte Releases; Systempakete werden bei jedem Update aktualisiert, auch ohne neuen Release.
+The command asks before changing anything and never formats drives. You choose
+your own maintenance password.
 
-**SSH-Fernwartung:** Systemupdates aktivieren einen Zugang im lokalen IPv4-Netz
-auf Port 2222, ausschließlich mit dem hinterlegten SSH-Schlüssel des Betreibers.
-Bei Übernahme für eigene Rechner diesen öffentlichen Schlüssel ersetzen.
-[Einrichtung, Diagnose und Abschalten](docs/ssh-access.md).
+> **Requirements:** x86_64 · 4 GB RAM · 32 GB drive · USB stick from 8 GB ·
+> Secure Boot off. The ISO installer erases the drive you select.
 
-**Wartung in den Einstellungen:** SSH-Status und lokale Adressen anzeigen,
-Fernwartung ein- oder ausschalten und die vorherige Oberfläche wiederherstellen.
-[Bedienung und Wiederherstellung](docs/maintenance.md).
+## Updates
 
-> **ISO:** x86_64 · 4 GB RAM · 32 GB Laufwerk · USB ab 8 GB · Secure Boot aus. Der grafische Installer löscht das ausgewählte Ziellaufwerk.
+*Settings → Updates → Start update* keeps everything current. Installed
+computers only ever install **published releases**, never unreleased
+development work. System packages and Flatpaks are updated on every run, even
+when there is no new release. No GitHub account is needed.
+
+## Your club
+
+Each installation reads its club profile from `/etc/saar-fighters/club.json`:
+name, logo, website, language (English or German) and optional features. A
+setup assistant for clubs is in progress. Installations made before club
+profiles existed keep their original Saar-Fighters look automatically.
+
+## Remote maintenance
+
+Updates enable SSH access on the local network (port 2222), only with the
+operator's SSH key. If you run KaderOS for your own computers, replace the
+public key first. [Setup, diagnostics and opt-out](docs/ssh-access.md).
+Settings also show the SSH status and can restore the previous desktop
+([maintenance and recovery](docs/maintenance.md)).
 
 ---
 
-[Installation im Detail](docs/installation.md) · [Bildnachweise](docs/assets.md) · [MIT-Lizenz](LICENSE)
+[Installation](docs/installation.md) · [Building the ISO](docs/iso-build.md) ·
+[Image credits](docs/assets.md) · [MIT License](LICENSE)
 
-[Entwicklung & Wartung](docs/handbook.md) · [Prüfprotokoll](docs/iso-validation-0.2.0.md)
+KaderOS started as the club desktop of Saar-Fighters AS e.V.

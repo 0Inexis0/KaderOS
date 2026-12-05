@@ -1,31 +1,30 @@
-# Audio- und Wallet-Dienste
+# Audio and wallet services
 
-RTKit gehört zu den Paketen für Updates, bestehende Arch-Installationen und neue
-ISOs. PipeWire und pipewire-pulse können damit ihre Audio-Threads über D-Bus mit
-Echtzeitpriorität anfordern. RTKit wird über D-Bus aktiviert; ein dauerhaftes
-`systemctl enable` ist für diesen Dienst nicht erforderlich. Nach Installation
-neu anmelden oder neu starten, damit die Audio-Dienste ihre Priorität neu anfordern.
+RTKit is part of the packages for updates, existing Arch installations and new
+ISOs. PipeWire and pipewire-pulse can then request real-time priority for their
+audio threads over D-Bus. RTKit is activated through D-Bus; a permanent
+`systemctl enable` is not needed. Log in again or restart after installing so
+the audio services request their priority again.
 
-Der frühere Installer schrieb `[Wallet] Enabled=false`. KDE wählt jedoch KWallet
-als Secret-Portal. Bei deaktiviertem Wallet beendet sich dessen `ksecretd` mit
-Fehlerstatus, statt den angeforderten Dienst bereitzustellen.
+The earlier installer wrote `[Wallet] Enabled=false`. KDE, however, picks KWallet
+as the secret portal. With the wallet disabled, its `ksecretd` exits with an
+error instead of providing the requested service.
 
-Neue Installationen aktivieren KWallet. Bei vorhandenen Installationen korrigiert
-`configure_wallet.py` die Einstellung einmal im Konto `saar`, mit Sicherung der
-alten Konfigurationsdatei. Der Marker liegt unter
-`~/.local/state/saar-fighters/kwallet-enabled-v1`. Spätere persönliche Änderungen
-werden bei Updates nicht überschrieben. Die Migration läuft beim aktualisierten
-Oberflächenupdater und beim ersten Login nach dem Update, auch mit altem Updater.
+New installations enable KWallet. On existing installations
+`configure_wallet.py` fixes the setting once in the `saar` account and backs up
+the old configuration file. The marker is
+`~/.local/state/saar-fighters/kwallet-enabled-v1`. Later personal changes are not
+overwritten by updates. The migration runs in the desktop updater and at the
+first login after the update, also with an old updater.
 
-Wallet-Inhalte, Passwörter und Browserprofile werden nicht gelesen oder verändert.
-Es wird kein Wallet mit leerem Passwort erzeugt und keine automatische Entsperrung
-eingerichtet. Beim ersten Zugriff kann der normale KDE-Einrichtungs- oder
-Entsperrdialog erscheinen. `kwallet-pam` würde ohne eingegebenes Anmeldepasswort
-beim automatischen Login keine automatische Entsperrung lösen und wird deshalb
-nicht als vermeintliche Reparatur installiert.
+Wallet contents, passwords and browser profiles are not read or changed. No
+wallet with an empty password is created and no automatic unlock is set up. On
+first access, the normal KDE setup or unlock dialog may appear. `kwallet-pam`
+would not unlock automatically with automatic login and no typed password, so it
+is not installed as a supposed fix.
 
-Diese Änderung behandelt den KWallet-Startfehler. Andere Portal-Meldungen über
-App-Registrierung haben andere Ursachen und werden dadurch nicht pauschal behoben.
+This change addresses the KWallet start error. Other portal messages about app
+registration have other causes and are not fixed by it.
 
-Referenzen: [PipeWire RT](https://docs.pipewire.org/page_module_rt.html),
+References: [PipeWire RT](https://docs.pipewire.org/page_module_rt.html),
 [KDE ksecretd](https://github.com/KDE/kwallet/blob/master/src/runtime/ksecretd/main.cpp).

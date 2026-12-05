@@ -6,4 +6,4 @@ License: MIT, see LICENSE. Copyright Microsoft Corporation.
 
 Selected 24px filled icons: Folder, WiFi 1, Speaker 2, Bluetooth,
 Arrow Download, Arrow Sync, Power, Settings. Only the fill colors were adapted to
-Saar-Fighters' olive/khaki palette; geometry is unchanged.
+the KaderOS olive/khaki palette; geometry is unchanged.

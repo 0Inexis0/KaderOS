@@ -1,22 +1,21 @@
-# Brave als Dashboard-Browser
+# Brave as the dashboard browser
 
-Internet, YouTube, Vereinswebseite, der Spotify-Web-Fallback und Rocket Launch
-verwenden denselben Brave-Startbefehl. Eine vorhandene native Brave-Installation
-wird bevorzugt. Sonst verwendet das System die von Brave gepflegte Flathub-App
-`com.brave.Browser`, passend zur bereits vorhandenen Flatpak-Verwaltung.
+Internet, YouTube, the club website, the Spotify web fallback and Rocket Launch
+use the same Brave start command. A native Brave installation is preferred.
+Otherwise the system uses the Flathub app `com.brave.Browser` maintained by
+Brave, matching the existing Flatpak management.
 
-Systemupdates installieren Brave bei Bedarf und setzen danach die HTTP-, HTTPS-
-und HTML-Zuordnungen für den Benutzer `saar`. Schlägt die Installation fehl,
-bleiben die bisherigen Browserzuordnungen bestehen. Das Update meldet einen
-Fehler. Neue ISO-Builds enthalten Brave statt Firefox.
+System updates install Brave when needed and then set the HTTP, HTTPS and HTML
+associations for the user `saar`. If the installation fails, the previous
+browser associations stay and the update reports an error. New ISO builds
+contain Brave instead of Firefox.
 
-Firefox wird bei bestehenden Installationen nicht während einer laufenden Sitzung
-deinstalliert. Seine Profile, Lesezeichen und Anmeldungen bleiben unverändert.
-Brave beginnt mit seinem eigenen Profil; eine Übernahme persönlicher Browserdaten
-wird nicht automatisch durchgeführt.
+Firefox is not uninstalled during a running session on existing installations.
+Its profiles, bookmarks and sign-ins stay unchanged. Brave starts with its own
+profile; personal browser data is not migrated automatically.
 
-Es werden keine Sandbox-Flags abgeschaltet. Der Browserwechsel allein ist kein
-Nachweis, dass die zuvor beobachteten Abstürze behoben sind. Video, Musik und das
-lokale Rocket-Spiel müssen nach Installation auf dem Laptop geprüft werden.
+No sandbox flags are disabled. Switching browsers alone does not prove that
+previously observed crashes are fixed. Video, music and the local Rocket game
+must be checked on the laptop after installing.
 
-[Braves Linux-Installationswege und Hinweise zur Flatpak-Ausgabe](https://brave.com/linux/).
+[Brave's Linux installation options and notes on the Flatpak build](https://brave.com/linux/).
