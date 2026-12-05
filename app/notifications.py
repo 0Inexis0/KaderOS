@@ -4,6 +4,7 @@ from pathlib import Path
 import json
 from PySide6.QtCore import QObject, Signal, Qt
 from PySide6.QtWidgets import QLabel
+from i18n import tr
 
 
 class NoticeLabel(QLabel):
@@ -72,7 +73,7 @@ class NotificationCenter(QObject):
                 temporary.replace(self.path)
                 self.storage_error = ""
             except OSError:
-                self.storage_error = "Meldungen können momentan nur bis zum Schließen der Oberfläche gespeichert werden."
+                self.storage_error = tr("Meldungen können momentan nur bis zum Schließen der Oberfläche gespeichert werden.")
         self.changed.emit()
 
     def add(self, title, body, source="Saar-Fighters", desktop_key=None):
@@ -98,9 +99,9 @@ class NotificationCenter(QObject):
                 title, body, source, key = values
                 self.add(title[:256], body[:8192], source[:256], key[:256])
         elif event.get("event") in ("ready", "unavailable"):
-            self.service_error = ("Systemmitteilungen sind gerade nicht verbunden. Verbindung wird erneut versucht."
+            self.service_error = (tr("Systemmitteilungen sind gerade nicht verbunden. Verbindung wird erneut versucht.")
                                   if event["event"] == "unavailable" else "")
-            self.condition("desktop-bridge", bool(self.service_error), "Systemmitteilungen", self.service_error)
+            self.condition("desktop-bridge", bool(self.service_error), tr("Systemmitteilungen"), self.service_error)
             self.changed.emit()
 
     def condition(self, key, present, title, body):
@@ -114,14 +115,14 @@ class NotificationCenter(QObject):
         power = status.get("power", {})
         pct = power.get("percentage")
         self.condition("battery", isinstance(pct, (int, float)) and pct <= 15 and power.get("plugged") is False,
-                       "Akku niedrig", "Bitte das Netzteil anschließen. Der Akku liegt bei höchstens 15 Prozent.")
-        for key, name in (("network", "Netzwerk"), ("bluetooth", "Bluetooth"), ("power", "Akku und Netzteil")):
-            self.condition(key, bool(status.get(key, {}).get("error")), "Gerätestatus nicht verfügbar",
-                           f"{name} konnte nicht abgefragt werden. Bitte die Verbindung in den Einstellungen prüfen.")
+                       tr("Akku niedrig"), tr("Bitte das Netzteil anschließen. Der Akku liegt bei höchstens 15 Prozent."))
+        for key, name in (("network", tr("Netzwerk")), ("bluetooth", "Bluetooth"), ("power", tr("Akku und Netzteil"))):
+            self.condition(key, bool(status.get(key, {}).get("error")), tr("Gerätestatus nicht verfügbar"),
+                           tr("{0} konnte nicht abgefragt werden. Bitte die Verbindung in den Einstellungen prüfen.", name))
 
     def disk(self, free, total):
         self.condition("disk", free is not None and bool(total) and (free < 2 * 1024**3 or free / total < .05),
-                       "Wenig freier Speicher", "Auf dem Systemlaufwerk sind weniger als 2 GiB oder 5 Prozent frei.")
+                       tr("Wenig freier Speicher"), tr("Auf dem Systemlaufwerk sind weniger als 2 GiB oder 5 Prozent frei."))
 
     def mark_read(self):
         for item in self.items:

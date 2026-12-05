@@ -7,6 +7,7 @@ import asyncio
 
 from dbus_next import DBusError, Message, MessageType
 from dbus_next.aio import MessageBus
+from i18n import tr
 
 SERVICE = "org.kde.ScreenBrightness"
 PATH = "/org/kde/ScreenBrightness"
@@ -31,7 +32,7 @@ async def displays(bus):
         maximum = props["MaxBrightness"].value
         if maximum <= 0:
             continue
-        result.append({"id": name, "name": props["Label"].value or "Bildschirm",
+        result.append({"id": name, "name": props["Label"].value or tr("Bildschirm"),
                        "internal": props["IsInternal"].value, "maximum": maximum,
                        "value": max(0, min(100, round(props["Brightness"].value * 100 / maximum)))})
     return sorted(result, key=lambda item: not item["internal"])
@@ -39,14 +40,14 @@ async def displays(bus):
 
 async def brightness_request(target=None, value=None):
     if target is not None and (type(value) is not int or not 0 <= value <= 100):
-        raise ValueError("Bitte eine Helligkeit zwischen 0 und 100 Prozent wählen.")
+        raise ValueError(tr("Bitte eine Helligkeit zwischen 0 und 100 Prozent wählen."))
     bus = await asyncio.wait_for(MessageBus().connect(), 5)
     try:
         screens = await displays(bus)
         if target is not None:
             screen = next((item for item in screens if item["id"] == target), None)
             if screen is None:
-                raise ValueError("Dieser Bildschirm ist nicht mehr verfügbar. Bitte erneut laden.")
+                raise ValueError(tr("Dieser Bildschirm ist nicht mehr verfügbar. Bitte erneut laden."))
             raw = round(value * screen["maximum"] / 100)
             await call(bus, f"{PATH}/{target}", DISPLAY, "SetBrightness", "iu", [raw, 1])
             screens = await displays(bus)
@@ -55,9 +56,9 @@ async def brightness_request(target=None, value=None):
         if error.type in ("org.freedesktop.DBus.Error.ServiceUnknown",
                           "org.freedesktop.DBus.Error.NameHasNoOwner",
                           "org.freedesktop.DBus.Error.UnknownInterface"):
-            raise ValueError("Die Bildschirmsteuerung ist nicht verfügbar. Bitte die KDE-Energieverwaltung prüfen.") from error
+            raise ValueError(tr("Die Bildschirmsteuerung ist nicht verfügbar. Bitte die KDE-Energieverwaltung prüfen.")) from error
         if error.type == "org.freedesktop.DBus.Error.UnknownObject":
-            raise ValueError("Dieser Bildschirm ist nicht mehr verfügbar. Bitte erneut laden.") from error
+            raise ValueError(tr("Dieser Bildschirm ist nicht mehr verfügbar. Bitte erneut laden.")) from error
         raise
     finally:
         bus.disconnect()

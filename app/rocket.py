@@ -14,6 +14,7 @@ import time
 from urllib.error import URLError
 from urllib.parse import unquote, urlsplit
 from urllib.request import ProxyHandler, build_opener
+from i18n import tr
 
 ROOT = Path(__file__).resolve().parent / "rocket-launch"
 PORT = 18741
@@ -37,24 +38,24 @@ def game_active():
 
 def validate_config(data):
     if not isinstance(data, dict):
-        raise ValueError("Ungültige Einstellungen.")
+        raise ValueError(tr("Ungültige Einstellungen."))
     result = {}
     for key in ("startCode", "disarmCode"):
         value = data.get(key)
         if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4,12}", value):
-            raise ValueError("Codes müssen aus 4 bis 12 Ziffern bestehen.")
+            raise ValueError(tr("Codes müssen aus 4 bis 12 Ziffern bestehen."))
         result[key] = value
     if result["startCode"] == result["disarmCode"]:
-        raise ValueError("Start- und Entschärfungscode müssen verschieden sein.")
+        raise ValueError(tr("Start- und Entschärfungscode müssen verschieden sein."))
     for key in ("timerSeconds", "flightTimeSeconds"):
         value = data.get(key)
         if type(value) is not int or not 1 <= value <= 3600:
-            raise ValueError("Zeiten müssen ganze Sekunden zwischen 1 und 3600 sein.")
+            raise ValueError(tr("Zeiten müssen ganze Sekunden zwischen 1 und 3600 sein."))
         result[key] = value
     for key in ("allowDisarmDuringCountdown", "allowDisarmDuringFlight", "lockoutAfterFailedAttempts"):
         value = data.get(key, True)
         if type(value) is not bool:
-            raise ValueError("Ungültige Schalter-Einstellung.")
+            raise ValueError(tr("Ungültige Schalter-Einstellung."))
         result[key] = value
     return result
 
@@ -127,7 +128,7 @@ class GameHandler(SimpleHTTPRequestHandler):
             try:
                 self.json_response(200, self.server.read_config())
             except (OSError, ValueError):
-                self.json_response(500, {"error": "Einstellungen konnten nicht geladen werden."})
+                self.json_response(500, {"error": tr("Einstellungen konnten nicht geladen werden.")})
         elif self.public_asset(route):
             super().do_GET()
         elif route == "/favicon.ico":
@@ -154,7 +155,7 @@ class GameHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         origin = f"http://127.0.0.1:{self.server.server_port}"
         if not self.valid_host() or self.headers.get("Origin") != origin:
-            self.json_response(403, {"error": "Nur aus der lokalen Spielkonsole möglich."})
+            self.json_response(403, {"error": tr("Nur aus der lokalen Spielkonsole möglich.")})
             return
         if self.path not in ("/api/config", "/api/activity"):
             self.send_error(404)
@@ -162,7 +163,7 @@ class GameHandler(SimpleHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             if not 0 < length <= 4096 or self.headers.get_content_type() != "application/json":
-                raise ValueError("Ungültige Anfrage.")
+                raise ValueError(tr("Ungültige Anfrage."))
             data = json.loads(self.rfile.read(length))
             if self.path == "/api/config":
                 self.server.save_config(data)
@@ -172,9 +173,9 @@ class GameHandler(SimpleHTTPRequestHandler):
                 marker.touch()
             self.json_response(200, {"success": True})
         except (ValueError, TypeError):
-            self.json_response(400, {"error": "Codes: 4 bis 12 verschiedene Ziffernfolgen. Zeiten: 1 bis 3600 Sekunden."})
+            self.json_response(400, {"error": tr("Codes: 4 bis 12 verschiedene Ziffernfolgen. Zeiten: 1 bis 3600 Sekunden.")})
         except OSError:
-            self.json_response(500, {"error": "Einstellungen konnten nicht gespeichert werden."})
+            self.json_response(500, {"error": tr("Einstellungen konnten nicht gespeichert werden.")})
 
 
 def server_ready(port=PORT):
@@ -207,7 +208,7 @@ def ensure_server():
         if code is not None and (sys.platform != "linux" or code != 0):
             break
         time.sleep(0.1)
-    raise RuntimeError("Rocket Launch konnte nicht starten. Der lokale Port 18741 ist möglicherweise belegt.")
+    raise RuntimeError(tr("Rocket Launch konnte nicht starten. Der lokale Port 18741 ist möglicherweise belegt."))
 
 
 def main():
@@ -221,7 +222,7 @@ def main():
         from browser import browser_command
         command = browser_command(f"http://127.0.0.1:{PORT}")
         if not shutil.which(command[0]):
-            raise RuntimeError("Brave fehlt. Bitte zuerst das Systemupdate ausführen.")
+            raise RuntimeError(tr("Brave fehlt. Bitte zuerst das Systemupdate ausführen."))
         ensure_server()
         subprocess.run(command, check=True)
 

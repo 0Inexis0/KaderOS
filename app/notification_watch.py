@@ -12,6 +12,7 @@ import uuid
 
 from dbus_next import Message, MessageType
 from dbus_next.aio import MessageBus
+from i18n import tr
 
 SERVICE = "org.freedesktop.Notifications"
 PATH = "/org/freedesktop/Notifications"
@@ -57,8 +58,8 @@ class NotificationCapture:
                 and message.signature == "susssasa{sv}i"):
             source, _, _, title, body, _, _, _ = message.body
             self.pending[(message.sender, message.serial)] = {
-                "event": "notification", "source": source[:256] or "Anwendung",
-                "title": title[:256] or source[:256] or "Mitteilung", "body": plain_body(body),
+                "event": "notification", "source": source[:256] or tr("Anwendung"),
+                "title": title[:256] or source[:256] or tr("Mitteilung"), "body": plain_body(body),
             }
             while len(self.pending) > 256:
                 self.pending.popitem(last=False)

@@ -7,6 +7,7 @@ from PySide6.QtCore import QProcess, Qt, QTimer, QRectF
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QLabel, QMessageBox,
                               QPlainTextEdit, QPushButton, QTabWidget, QVBoxLayout, QCheckBox)
+from i18n import tr
 
 HELPER = "/usr/local/libexec/saar-maintenance"
 
@@ -15,7 +16,7 @@ class RemoteToggle(QCheckBox):
     def __init__(self):
         super().__init__()
         self.setFixedSize(52, 32)
-        self.setAccessibleName("Fernwartung im lokalen Netz")
+        self.setAccessibleName(tr("Fernwartung im lokalen Netz"))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def hitButton(self, position):
@@ -61,15 +62,15 @@ class MaintenancePage(QDialog):
         self.busy, self.closed = False, False
         self.snapshot = {}
         self.action_name = None
-        self.setWindowTitle("Fernwartung" if section == "remote" else "Wiederherstellung")
+        self.setWindowTitle(tr("Fernwartung") if section == "remote" else tr("Wiederherstellung"))
         body = QVBoxLayout(self)
         body.setSpacing(14)
         body.addWidget(text_label(self.windowTitle(), 26))
-        explanation = ("Erlaubt SSH-Zugriff im gleichen WLAN oder LAN."
+        explanation = (tr("Erlaubt SSH-Zugriff im gleichen WLAN oder LAN.")
                        if section == "remote" else
-                       "Die vorherige Oberfläche wiederherstellen. Persönliche Dateien bleiben erhalten.")
+                       tr("Die vorherige Oberfläche wiederherstellen. Persönliche Dateien bleiben erhalten."))
         body.addWidget(text_label(explanation))
-        self.summary = text_label("Status wird geladen …", 20)
+        self.summary = text_label(tr("Status wird geladen …"), 20)
         if section != "remote":
             body.addWidget(self.summary)
         self.details = text_label("")
@@ -78,9 +79,9 @@ class MaintenancePage(QDialog):
         self.notice = text_label("", 12)
         body.addWidget(self.notice)
         row = QHBoxLayout()
-        self.action = RemoteToggle() if section == "remote" else QPushButton("Vorherige Oberfläche wiederherstellen")
+        self.action = RemoteToggle() if section == "remote" else QPushButton(tr("Vorherige Oberfläche wiederherstellen"))
         self.action.setEnabled(False)
-        self.reload = QPushButton("Aktualisieren")
+        self.reload = QPushButton(tr("Aktualisieren"))
         if section == "remote":
             row.addWidget(self.summary, 1)
             row.addWidget(self.action)
@@ -99,7 +100,7 @@ class MaintenancePage(QDialog):
         self.output.hide()
         body.addWidget(self.output)
         body.addStretch()
-        self.back = QPushButton("Zurück")
+        self.back = QPushButton(tr("Zurück"))
         self.back.clicked.connect(self.reject)
         body.addWidget(self.back)
         for button in (self.back, self.action, self.reload):
@@ -133,8 +134,8 @@ class MaintenancePage(QDialog):
 
     def status_error(self, error):
         if error == QProcess.ProcessError.FailedToStart and not self.closed:
-            self.summary.setText("Wartung noch nicht verfügbar")
-            self.details.setText("Bitte zuerst ein Systemupdate ausführen und die Einstellungen erneut öffnen.")
+            self.summary.setText(tr("Wartung noch nicht verfügbar"))
+            self.details.setText(tr("Bitte zuerst ein Systemupdate ausführen und die Einstellungen erneut öffnen."))
             self.action.setEnabled(False)
 
     def read_status(self, code, exit_status):
@@ -145,7 +146,7 @@ class MaintenancePage(QDialog):
                 raise ValueError()
             self.show_status(json.loads(bytes(self.reader.readAllStandardOutput())))
         except (ValueError, TypeError, KeyError):
-            self.summary.setText("Status konnte nicht gelesen werden")
+            self.summary.setText(tr("Status konnte nicht gelesen werden"))
             self.action.setEnabled(False)
 
     def show_status(self, data):
@@ -154,29 +155,28 @@ class MaintenancePage(QDialog):
         if self.section == "remote":
             ssh = data.get("ssh", {})
             active = ssh.get("state") == "active"
-            self.summary.setText("Aktiv" if active else
-                                 "Ausgeschaltet" if ssh.get("state") in ("inactive", "failed") or ssh.get("disabled") else
-                                 "SSH-Status unbekannt")
+            self.summary.setText(tr("Aktiv") if active else
+                                 tr("Ausgeschaltet") if ssh.get("state") in ("inactive", "failed") or ssh.get("disabled") else
+                                 tr("SSH-Status unbekannt"))
             addresses = ssh.get("addresses", [])
-            self.details.setText("\n".join(f"{ip} · Port 2222" for ip in addresses)
+            self.details.setText("\n".join(tr("{0} · Port 2222", ip) for ip in addresses)
                                  if active and addresses else "")
             self.action_name = "disable-ssh" if active else "enable-ssh"
             self.action.setChecked(active)
             self.action.setEnabled(not live and ssh.get("installed", True) and ssh.get("state") != "unknown")
             if not ssh.get("installed", True):
-                self.summary.setText("Noch nicht eingerichtet")
-                self.details.setText("Bitte zuerst das Systemupdate ausführen.")
+                self.summary.setText(tr("Noch nicht eingerichtet"))
+                self.details.setText(tr("Bitte zuerst das Systemupdate ausführen."))
         else:
             surface = data.get("surface", {})
             short = lambda value: value[:12] if len(value) == 40 else value
-            self.summary.setText("Sicherung verfügbar" if surface.get("available") else "Keine Wiederherstellung verfügbar")
-            self.details.setText(f"Aktuelle Oberfläche: {short(surface.get('current', 'Unbekannt'))}\n"
-                                 f"Gesicherte Oberfläche: {short(surface.get('previous', 'Keine'))}")
+            self.summary.setText(tr("Sicherung verfügbar") if surface.get("available") else tr("Keine Wiederherstellung verfügbar"))
+            self.details.setText(tr("Aktuelle Oberfläche: {0}\nGesicherte Oberfläche: {1}", short(surface.get('current', 'Unbekannt')), short(surface.get('previous', 'Keine'))))
             self.notice.setText(surface.get("reason") or "")
             self.action_name = "restore"
             self.action.setEnabled(bool(surface.get("available")) and not live)
         if live:
-            self.notice.setText("Diese Funktion ist nur auf dem installierten Rechner verfügbar.")
+            self.notice.setText(tr("Diese Funktion ist nur auf dem installierten Rechner verfügbar."))
             self.notice.show()
         if hasattr(self, "soft_details_group"):
             self.soft_details_group.setVisible(bool(self.details.text()))
@@ -198,14 +198,14 @@ class MaintenancePage(QDialog):
             # Only display the confirmed state, including while authorization is pending.
             self.action.setChecked(self.snapshot.get("ssh", {}).get("state") == "active")
         if self.action_name == "restore":
-            answer = QMessageBox.question(self, "Oberfläche wiederherstellen?",
-                "Die aktuelle Oberfläche wird durch die angezeigte Sicherung ersetzt. Danach ist ein Neustart nötig.\n\n"
-                "Persönliche Daten und Systempakete bleiben erhalten. Jetzt wiederherstellen?",
+            answer = QMessageBox.question(self, tr("Oberfläche wiederherstellen?"),
+                tr("Die aktuelle Oberfläche wird durch die angezeigte Sicherung ersetzt. Danach ist ein Neustart nötig.\n\n"
+                "Persönliche Daten und Systempakete bleiben erhalten. Jetzt wiederherstellen?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel, QMessageBox.StandardButton.Cancel)
             if answer != QMessageBox.StandardButton.Yes:
                 return
         self.working(True)
-        self.message.setText("Warte auf Wartungspasswort / Änderung läuft …")
+        self.message.setText(tr("Warte auf Wartungspasswort / Änderung läuft …"))
         self.output.clear()
         self.output.setVisible(self.section != "remote")
         args = [HELPER, self.action_name]
@@ -219,12 +219,12 @@ class MaintenancePage(QDialog):
     def completed(self, code, exit_status):
         self.working(False)
         if code == 0 and exit_status == QProcess.ExitStatus.NormalExit:
-            self.message.setText("Oberfläche wiederhergestellt. Bitte den Rechner neu starten."
-                                 if self.action_name == "restore" else "Fernwartung geändert.")
+            self.message.setText(tr("Oberfläche wiederhergestellt. Bitte den Rechner neu starten.")
+                                 if self.action_name == "restore" else tr("Fernwartung geändert."))
         elif code in (126, 127):
-            self.message.setText("Änderung nicht freigegeben oder abgebrochen.")
+            self.message.setText(tr("Änderung nicht freigegeben oder abgebrochen."))
         else:
-            self.message.setText("Änderung fehlgeschlagen. Details stehen in der Ausgabe.")
+            self.message.setText(tr("Änderung fehlgeschlagen. Details stehen in der Ausgabe."))
             self.output.show()
         if code == 0 and self.section == "remote":
             self.message.clear()
@@ -234,7 +234,7 @@ class MaintenancePage(QDialog):
     def action_error(self, error):
         if error == QProcess.ProcessError.FailedToStart:
             self.working(False)
-            self.message.setText("Die Wartungsverwaltung konnte nicht gestartet werden.")
+            self.message.setText(tr("Die Wartungsverwaltung konnte nicht gestartet werden."))
             self.action.setEnabled(False)
 
     def reject(self):
@@ -258,12 +258,12 @@ class MaintenancePage(QDialog):
 class MaintenanceWindow(QDialog):
     def __init__(self, preview=False):
         super().__init__()
-        self.setWindowTitle("Saar-Fighters Wartung")
+        self.setWindowTitle(tr("Saar-Fighters Wartung"))
         self.resize(760, 540)
         layout = QVBoxLayout(self)
         tabs = QTabWidget()
         self.pages = []
-        for section, title in (("recovery", "Wiederherstellung"), ("remote", "Fernwartung")):
+        for section, title in (("recovery", tr("Wiederherstellung")), ("remote", tr("Fernwartung"))):
             page = MaintenancePage(self, preview, section)
             page.setWindowFlags(Qt.WindowType.Widget)
             page.back.hide()

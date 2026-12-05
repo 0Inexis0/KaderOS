@@ -32,6 +32,8 @@ from notification_window import NotificationsDialog
 from notification_bridge import NotificationBridge
 from system_status import snapshot as system_snapshot
 import club_profile
+from i18n import tr
+import i18n
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "assets"
@@ -225,7 +227,7 @@ class MusicTile(QFrame):
         self.state = {}
         self.seek_identity = None
         self.setObjectName("musicTile")
-        self.setAccessibleName("Musikplayer")
+        self.setAccessibleName(tr("Musikplayer"))
         self.setMinimumSize(220, 220)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
@@ -239,7 +241,7 @@ class MusicTile(QFrame):
         layout.setSpacing(6)
         heading = QHBoxLayout()
         heading.setSpacing(4)
-        heading.addWidget(label("Musik", "font-size: 14px; font-weight: 700;"))
+        heading.addWidget(label(tr("Musik"), "font-size: 14px; font-weight: 700;"))
         heading.addStretch()
         self.expand_button = QPushButton()
         self.expand_button.setObjectName("musicControl")
@@ -247,8 +249,8 @@ class MusicTile(QFrame):
         self.expand_button.setStyleSheet("min-height: 44px; max-height: 44px;")
         self.expand_button.setIcon(icon("expand", "#c3b48b", 24))
         self.expand_button.setIconSize(QSize(24, 24))
-        self.expand_button.setAccessibleName("Musikplayer aufklappen")
-        self.expand_button.setToolTip("Großer Player mit Lyrics")
+        self.expand_button.setAccessibleName(tr("Musikplayer aufklappen"))
+        self.expand_button.setToolTip(tr("Großer Player mit Lyrics"))
         self.expand_button.clicked.connect(expand)
         heading.addWidget(self.expand_button)
         layout.addLayout(heading)
@@ -269,8 +271,8 @@ class MusicTile(QFrame):
         controls.setSpacing(8)
         controls.addStretch()
         self.buttons = {}
-        for name, title in (("previous", "Vorheriger Titel"), ("playpause", "Play"),
-                            ("next", "Nächster Titel")):
+        for name, title in (("previous", tr("Vorheriger Titel")), ("playpause", "Play"),
+                            ("next", tr("Nächster Titel"))):
             button = QPushButton()
             button.setObjectName("musicPlay" if name == "playpause" else "musicControl")
             size = 52 if name == "playpause" else 44
@@ -287,7 +289,7 @@ class MusicTile(QFrame):
             self.buttons[name] = button
         controls.addStretch()
         layout.addLayout(controls)
-        self.position = PlayerSlider("Wiedergabeposition", 1000)
+        self.position = PlayerSlider(tr("Wiedergabeposition"), 1000)
         self.position.setMinimumHeight(24)
         self.position.sliderPressed.connect(self.capture_seek)
         self.position.actionTriggered.connect(lambda _: self.capture_seek())
@@ -302,10 +304,10 @@ class MusicTile(QFrame):
         self.outputs.setFixedHeight(30)
         self.outputs.setStyleSheet("QComboBox {font-size: 11px; padding: 3px 6px; border: none; border-radius: 6px; background: #30362b;}")
         self.outputs.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-        self.outputs.setAccessibleName("Audioausgang schnell wechseln")
+        self.outputs.setAccessibleName(tr("Audioausgang schnell wechseln"))
         self.outputs.activated.connect(self.choose_output)
         output_row.addWidget(self.outputs, 1)
-        self.volume = PlayerSlider("Ausgangslautstärke")
+        self.volume = PlayerSlider(tr("Ausgangslautstärke"))
         self.volume.setMinimumHeight(24)
         self.volume.setMinimumWidth(65)
         self.volume.setMaximumWidth(110)
@@ -335,9 +337,9 @@ class MusicTile(QFrame):
         outputs = data.get("outputs", []) if not error else []
         selected = [o for o in outputs if o.get("selected", o.get("default"))]
         if len(selected) > 1:
-            self.outputs.addItem(f"{len(selected)} Boxen gemeinsam", None)
+            self.outputs.addItem(tr("{0} Boxen gemeinsam", len(selected)), None)
         for output in outputs:
-            self.outputs.addItem(output.get("description", "Audioausgang"), output.get("id"))
+            self.outputs.addItem(output.get("description", tr("Audioausgang")), output.get("id"))
             if len(selected) == 1 and output in selected:
                 self.outputs.setCurrentIndex(self.outputs.count() - 1)
         self.outputs.blockSignals(False)
@@ -345,7 +347,7 @@ class MusicTile(QFrame):
         control = data.get("control")
         self.volume.setEnabled(bool(control) and not error)
         self.volume.reflect(min(100, control.get("volume", 0)) if control else 0)
-        self.volume.setToolTip(f"Ausgangslautstärke: {self.volume.value()} %")
+        self.volume.setToolTip(tr("Ausgangslautstärke: {0} %", self.volume.value()))
 
     def update_state(self, data, error=None):
         data = data if not error else {}
@@ -360,16 +362,16 @@ class MusicTile(QFrame):
         self.position.reflect(round(position / duration * 1000) if position is not None and duration else 0)
         self.times.setText(f"{clock_text(position)} / {clock_text(duration or None)}")
         if error or not data.get("player"):
-            self.source.setText("Nicht verbunden" if error else "Keine Wiedergabe")
-            self.track.setText("Player nicht erreichbar" if error else "Bereit für Musik")
-            self.artist.setText("Bitte erneut versuchen" if error else "Spotify oder YouTube öffnen")
+            self.source.setText(tr("Nicht verbunden") if error else tr("Keine Wiedergabe"))
+            self.track.setText(tr("Player nicht erreichbar") if error else tr("Bereit für Musik"))
+            self.artist.setText(tr("Bitte erneut versuchen") if error else tr("Spotify oder YouTube öffnen"))
         else:
-            state = "Läuft" if data.get("playing") else (
-                "Gestoppt" if data.get("playback_status") == "Stopped" else "Pausiert")
+            state = tr("Läuft") if data.get("playing") else (
+                tr("Gestoppt") if data.get("playback_status") == "Stopped" else tr("Pausiert"))
             self.source.setText(f"{data.get('player_name', 'Player')} · {state}")
-            self.track.setText(data.get("title") or "Kein Titel verfügbar")
-            self.artist.setText(data.get("artist") or "Kein Interpret verfügbar")
-        self.setToolTip(error or "Steuert die Wiedergabe in Spotify oder im Browser.")
+            self.track.setText(data.get("title") or tr("Kein Titel verfügbar"))
+            self.artist.setText(data.get("artist") or tr("Kein Interpret verfügbar"))
+        self.setToolTip(error or tr("Steuert die Wiedergabe in Spotify oder im Browser."))
         playing = not error and data.get("playing", False)
         play = self.buttons["playpause"]
         play.setAccessibleName("Pause" if playing else "Play")
@@ -405,14 +407,14 @@ class UpdateDialog(QDialog):
     def __init__(self, parent, preview=False):
         super().__init__(parent)
         self.notifications = getattr(getattr(parent, "home", parent), "notifications", None)
-        self.setWindowTitle("System aktualisieren")
+        self.setWindowTitle(tr("System aktualisieren"))
         self.resize(740, 490)
         layout = QVBoxLayout(self)
-        title = QLabel("Updates")
+        title = QLabel(tr("Updates"))
         title.setWordWrap(True)
         title.setStyleSheet("font-size: 24px; font-weight: 700;")
         layout.addWidget(title)
-        info = QLabel("System und Apps aktualisieren.")
+        info = QLabel(tr("System und Apps aktualisieren."))
         info.setWordWrap(True)
         layout.addWidget(info)
         self.output = QPlainTextEdit()
@@ -423,9 +425,9 @@ class UpdateDialog(QDialog):
         self.state.setWordWrap(True)
         layout.addWidget(self.state)
         buttons = QHBoxLayout()
-        self.start = QPushButton("Update starten")
+        self.start = QPushButton(tr("Update starten"))
         self.start.setObjectName("confirm")
-        self.close_button = QPushButton("Zurück")
+        self.close_button = QPushButton(tr("Zurück"))
         buttons.addWidget(self.start)
         buttons.addWidget(self.close_button)
         layout.addLayout(buttons)
@@ -447,7 +449,7 @@ class UpdateDialog(QDialog):
         self.close_button.setEnabled(False)
         self.output.clear()
         self.output.show()
-        self.state.setText("Update läuft. Netzteil anschließen und nicht ausschalten.")
+        self.state.setText(tr("Update läuft. Netzteil anschließen und nicht ausschalten."))
         self.process.start("pkexec", ["/usr/local/libexec/saar-update"])
 
     def read_output(self):
@@ -456,18 +458,18 @@ class UpdateDialog(QDialog):
     def finished_update(self, code, status):
         self.close_button.setEnabled(True)
         if status == QProcess.ExitStatus.NormalExit and code == 0:
-            self.state.setText("Update erfolgreich. Bitte neu starten, um alle Änderungen zu übernehmen.")
+            self.state.setText(tr("Update erfolgreich. Bitte neu starten, um alle Änderungen zu übernehmen."))
         elif code in (126, 127):
-            self.state.setText("Update nicht freigegeben oder abgebrochen. Es wurde nicht erfolgreich abgeschlossen.")
+            self.state.setText(tr("Update nicht freigegeben oder abgebrochen. Es wurde nicht erfolgreich abgeschlossen."))
             self.start.setEnabled(True)
 
         else:
-            self.state.setText("Update fehlgeschlagen. Bitte die Ausgabe dem Administrator zeigen.")
+            self.state.setText(tr("Update fehlgeschlagen. Bitte die Ausgabe dem Administrator zeigen."))
             self.start.setEnabled(True)
 
     def process_error(self, error):
         if error == QProcess.ProcessError.FailedToStart:
-            self.state.setText("Die Update-Verwaltung konnte nicht gestartet werden.")
+            self.state.setText(tr("Die Update-Verwaltung konnte nicht gestartet werden."))
             self.close_button.setEnabled(True)
             self.start.setEnabled(True)
 
@@ -510,7 +512,7 @@ class AppTile(QPushButton):
         image.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(image)
         for text, style in ((application.title, "font-size: 20px; font-weight: 700;"),
-                            (application.description or "Anwendung öffnen", "font-size: 12px; color: #b7b6a6;")):
+                            (application.description or tr("Anwendung öffnen"), "font-size: 12px; color: #b7b6a6;")):
             value = StatusValue()
             value.setTextFormat(Qt.TextFormat.PlainText)
             value.setStyleSheet(style)
@@ -528,7 +530,7 @@ class AppsPage(QWidget):
         super().__init__(home)
         self.home = home
         self.gamemodes = gamemodes
-        self.category = "Gamemodes" if gamemodes else "Apps"
+        self.category = tr("Gamemodes") if gamemodes else tr("Apps")
         self.setObjectName("appsPage")
         self.page = 0
         self.columns = 3
@@ -543,14 +545,14 @@ class AppsPage(QWidget):
         self.count_label = label("", "color: #b7b6a6;")
         header.addWidget(self.count_label)
         header.addStretch()
-        self.back_button = QPushButton("Zurück zur Startseite")
+        self.back_button = QPushButton(tr("Zurück zur Startseite"))
         self.back_button.clicked.connect(home.show_dashboard)
         header.addWidget(self.back_button)
         layout.addLayout(header)
         search_row = QHBoxLayout()
         self.search = QLineEdit()
-        self.search.setPlaceholderText(f"{self.category} suchen …")
-        self.search.setAccessibleName(f"{self.category} suchen")
+        self.search.setPlaceholderText(tr("{0} suchen …", self.category))
+        self.search.setAccessibleName(tr("{0} suchen", self.category))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter_apps)
         search_row.addWidget(self.search, 1)
@@ -558,7 +560,7 @@ class AppsPage(QWidget):
         self.grid = QGridLayout()
         self.grid.setSpacing(14)
         layout.addLayout(self.grid, 1)
-        self.empty_label = label(f"Keine {self.category} gefunden. Versuche einen anderen Suchbegriff.")
+        self.empty_label = label(tr("Keine {0} gefunden. Versuche einen anderen Suchbegriff.", self.category))
         self.empty_label.setWordWrap(True)
         self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.feedback = label("", "color: #c3b48b; font-size: 12px;")
@@ -568,8 +570,8 @@ class AppsPage(QWidget):
         self.navigation = QWidget()
         navigation = QHBoxLayout(self.navigation)
         navigation.setContentsMargins(0, 0, 0, 0)
-        self.previous_button = QPushButton("Vorherige Seite")
-        self.next_button = QPushButton("Nächste Seite")
+        self.previous_button = QPushButton(tr("Vorherige Seite"))
+        self.next_button = QPushButton(tr("Nächste Seite"))
         self.previous_button.clicked.connect(lambda: self.change_page(-1))
         self.next_button.clicked.connect(lambda: self.change_page(1))
         self.page_label = label("")
@@ -628,9 +630,9 @@ class AppsPage(QWidget):
             self.grid.addWidget(self.empty_label, 0, 0, 2, self.columns)
             self.empty_label.show()
         total = len(self.applications)
-        unit = "Gamemode" if self.gamemodes and total == 1 else self.category
-        self.count_label.setText(f"{len(self.filtered)} von {total} {unit}" if self.search.text().strip() else f"{total} {unit}")
-        self.page_label.setText(f"Seite {self.page + 1} von {self.page_count}" if self.filtered else "Keine Treffer")
+        unit = tr("Gamemode") if self.gamemodes and total == 1 else self.category
+        self.count_label.setText(tr("{0} von {1} {2}", len(self.filtered), total, unit) if self.search.text().strip() else f"{total} {unit}")
+        self.page_label.setText(tr("Seite {0} von {1}", self.page + 1, self.page_count) if self.filtered else tr("Keine Treffer"))
         self.previous_button.setEnabled(self.page > 0)
         self.next_button.setEnabled(self.page + 1 < self.page_count)
         self.navigation.setVisible(self.page_count > 1)
@@ -650,7 +652,7 @@ class SettingsDialog(QDialog):
         self.page = None
         self.current_section = None
         self.update_page = None
-        self.setWindowTitle("Einstellungen")
+        self.setWindowTitle(tr("Einstellungen"))
         self.setObjectName("settingsDialog")
         self.resize(min(home.width() - 32, 1040), min(home.height() - 24, 760))
         layout = QHBoxLayout(self)
@@ -662,26 +664,26 @@ class SettingsDialog(QDialog):
         navigation = QVBoxLayout(self.sidebar)
         navigation.setContentsMargins(14, 22, 14, 14)
         navigation.setSpacing(3)
-        navigation.addWidget(label("Einstellungen", "font-size: 21px; font-weight: 700;"))
+        navigation.addWidget(label(tr("Einstellungen"), "font-size: 21px; font-weight: 700;"))
         self.nav_buttons = {}
         for category, entries in (
-            ("Verbindungen", (
-                ("wifi", "WLAN", "wifi"),
+            (tr("Verbindungen"), (
+                ("wifi", tr("WLAN"), "wifi"),
                 ("bluetooth", "Bluetooth", "bluetooth"),
             )),
-            ("Gerät", (
-                ("sound", "Ton && Lautsprecher", "sound"),
-                ("brightness", "Bildschirm && Helligkeit", "brightness"),
-                ("power", "Energie && Leistung", "energy"),
+            (tr("Gerät"), (
+                ("sound", tr("Ton && Lautsprecher"), "sound"),
+                ("brightness", tr("Bildschirm && Helligkeit"), "brightness"),
+                ("power", tr("Energie && Leistung"), "energy"),
             )),
-            ("Allgemein", (
-                ("settings", "Systeminformationen", "system"),
+            (tr("Allgemein"), (
+                ("settings", tr("Systeminformationen"), "system"),
             )),
-            ("Wartung", (
-                ("update", "Updates", "updates"),
-                ("settings", "Fernwartung", "remote"),
-                ("restart", "Wiederherstellung", "recovery"),
-                ("settings", "Systemprotokolle", "logs"),
+            (tr("Wartung"), (
+                ("update", tr("Updates"), "updates"),
+                ("settings", tr("Fernwartung"), "remote"),
+                ("restart", tr("Wiederherstellung"), "recovery"),
+                ("settings", tr("Systemprotokolle"), "logs"),
             )),
         ):
             navigation.addSpacing(12)
@@ -700,10 +702,10 @@ class SettingsDialog(QDialog):
                 self.nav_buttons[action] = button
                 navigation.addWidget(button)
         navigation.addStretch()
-        self.back_button = QPushButton("Startseite")
+        self.back_button = QPushButton(tr("Startseite"))
         self.back_button.setIcon(icon("home", "#c3b48b", 20))
-        self.back_button.setToolTip("Zurück zur Startseite")
-        self.back_button.setAccessibleName("Zurück zur Startseite")
+        self.back_button.setToolTip(tr("Zurück zur Startseite"))
+        self.back_button.setAccessibleName(tr("Zurück zur Startseite"))
         self.back_button.setAutoDefault(False)
         self.back_button.clicked.connect(self.reject)
         sidebar_scroll = QScrollArea()
@@ -814,7 +816,7 @@ class Home(QWidget):
         self.profile = club_profile.load()
         configure_icons()
         self.setObjectName("home")
-        self.setWindowTitle(f"{self.profile.title} · Startseite")
+        self.setWindowTitle(tr("{0} · Startseite", self.profile.title))
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
         self.setMinimumSize(800, 540)
         self.background = QSvgRenderer(str(ASSETS / "terrain.svg"))
@@ -852,13 +854,13 @@ class Home(QWidget):
         self.notifications = NotificationCenter(self, preview)
         self.notification_bridge = NotificationBridge(self.notifications, self, preview)
         self.notification_dialog = None
-        self.notification_button = StatusControl("bell", "Mitteilungen öffnen", self.show_notifications)
+        self.notification_button = StatusControl("bell", tr("Mitteilungen öffnen"), self.show_notifications)
         self.notification_badge = QLabel(self.notification_button)
         self.notification_badge.setObjectName("notificationBadge")
         self.notification_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.notification_badge.setGeometry(23, 0, 21, 18)
         self.notification_badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self.notification_button.setAccessibleName("Benachrichtigungszentrale öffnen")
+        self.notification_button.setAccessibleName(tr("Benachrichtigungszentrale öffnen"))
         self.notifications.changed.connect(self.update_notification_count)
         self.update_notification_count()
         self.system_timer = QTimer(self)
@@ -867,11 +869,11 @@ class Home(QWidget):
         self.system_timer.start()
         QTimer.singleShot(1500, self.check_system_notifications)
         self.status_values = []
-        for title, symbol, section in (("Netzwerk", "wifi", "wifi"),
+        for title, symbol, section in ((tr("Netzwerk"), "wifi", "wifi"),
                                        ("Bluetooth", "bluetooth", "bluetooth"),
-                                       ("Netzteil", "charger", "energy"),
-                                       ("Akku", "battery", "energy")):
-            control = StatusControl(symbol, f"{title}: Wird geprüft …",
+                                       (tr("Netzteil"), "charger", "energy"),
+                                       (tr("Akku"), "battery", "energy")):
+            control = StatusControl(symbol, tr("{0}: Wird geprüft …", title),
                                     lambda checked=False, target=section: self.show_status_section(target))
             header.addWidget(control)
             self.status_values.append(control)
@@ -890,11 +892,11 @@ class Home(QWidget):
         QTimer.singleShot(800, self.device_client.refresh_status)
 
         if preview:
-            layout.addWidget(label("Vorschau · Statusanzeigen mit Beispieldaten",
+            layout.addWidget(label(tr("Vorschau · Statusanzeigen mit Beispieldaten"),
                                    "font-size: 15px; color: #b9b8a7;"))
 
         if Path("/etc/saar-live").exists() and not preview:
-            install_button = QPushButton("Auf diesem Rechner installieren")
+            install_button = QPushButton(tr("Auf diesem Rechner installieren"))
             install_button.setObjectName("confirm")
             install_button.clicked.connect(lambda: self.launch("install"))
             layout.addWidget(install_button)
@@ -904,9 +906,9 @@ class Home(QWidget):
         grid.setSpacing(24)
         grid.setContentsMargins(48, 36, 48, 36)
         specs = [
-            ("apps", "Apps", "Alle Anwendungen öffnen", "apps", False),
-            ("gamemodes", "Gamemodes", "Spielmodus auswählen", "gamemodes", False),
-            ("settings", "Einstellungen", "WLAN, Bluetooth, Ton, Bildschirm & Updates", "settings", False),
+            ("apps", tr("Apps"), tr("Alle Anwendungen öffnen"), "apps", False),
+            ("gamemodes", tr("Gamemodes"), tr("Spielmodus auswählen"), "gamemodes", False),
+            ("settings", tr("Einstellungen"), tr("WLAN, Bluetooth, Ton, Bildschirm & Updates"), "settings", False),
         ]
         self.tiles = {}
         games = bool(gamemode_catalog(self.profile))
@@ -943,7 +945,7 @@ class Home(QWidget):
         self.quick_busy = {"media": False, "audio": False}
         self.quick_pending = {"media": False, "audio": False}
         self.play_button = self.music_tile.buttons["playpause"]
-        self.mute_button = QPushButton("Stummschalten")
+        self.mute_button = QPushButton(tr("Stummschalten"))
         self.mute_button.setEnabled(False)
         self.mute_button.setIconSize(QSize(20, 20))
         footer.addWidget(self.mute_button)
@@ -954,7 +956,7 @@ class Home(QWidget):
         self.quick_timer.start(3000)
         QTimer.singleShot(900, self.refresh_quick_controls)
         footer.addStretch()
-        for symbol, text, action in (("restart", "Neustart", "reboot"), ("power", "Ausschalten", "poweroff")):
+        for symbol, text, action in (("restart", tr("Neustart"), "reboot"), ("power", tr("Ausschalten"), "poweroff")):
             button = QPushButton(f"  {text}")
             button.setIcon(button_icon(symbol, 20))
             button.setIconSize(QSize(20, 20))
@@ -993,19 +995,19 @@ class Home(QWidget):
             self.music_tile.update_audio(data, error)
             output = data.get("control") or next((o for o in data.get("outputs", []) if o.get("default")), None)
             muted = bool(output and output.get("mute"))
-            self.mute_button.setText("Ton einschalten" if muted else "Stummschalten")
+            self.mute_button.setText(tr("Ton einschalten") if muted else tr("Stummschalten"))
             self.mute_button.setIcon(icon("muted" if muted else "sound", size=20))
             self.mute_button.setEnabled(not error and output is not None)
-            self.mute_button.setToolTip(error or ("Ton für alle ausgewählten Audioausgänge ein-/ausschalten."
-                                                if output else "Kein Audioausgang verfügbar."))
+            self.mute_button.setToolTip(error or (tr("Ton für alle ausgewählten Audioausgänge ein-/ausschalten.")
+                                                if output else tr("Kein Audioausgang verfügbar.")))
 
     def quick_action(self, group, action="playpause", **options):
         if group == "media" and action not in ("playpause", "previous", "next", "seek", "volume", "shuffle", "repeat"):
-            raise ValueError("Diese Medienaktion ist nicht verfügbar.")
+            raise ValueError(tr("Diese Medienaktion ist nicht verfügbar."))
         if self.quick_busy[group]:
             return
         if self.preview:
-            self.set_feedback("Vorschau: Die Wiedergabe und der Ton bleiben unverändert.")
+            self.set_feedback(tr("Vorschau: Die Wiedergabe und der Ton bleiben unverändert."))
             if self.music_dialog:
                 self.music_dialog.update_state(self.media_state)
             return
@@ -1050,9 +1052,9 @@ class Home(QWidget):
                   not power.get("error") and power.get("percentage") is not None)
         for widget, text, enabled in zip(self.status_values, values, active):
             widget.set_status(text, enabled)
-        connectivity = {0: "Internetstatus nicht geprüft", 1: "Kein Internet",
-                        2: "Anmeldung im Browser erforderlich", 3: "Internet eingeschränkt",
-                        4: "Internet erreichbar"}.get(network.get("connectivity", 0), "")
+        connectivity = {0: tr("Internetstatus nicht geprüft"), 1: tr("Kein Internet"),
+                        2: tr("Anmeldung im Browser erforderlich"), 3: tr("Internet eingeschränkt"),
+                        4: tr("Internet erreichbar")}.get(network.get("connectivity", 0), "")
         self.network.setToolTip("\n".join(filter(None, (values[0], network.get("name", ""), connectivity))))
         names = [d["name"] for d in bluetooth.get("devices", []) if d.get("connected")]
         self.status_values[1].setToolTip("\n".join([values[1], *names]))
@@ -1065,7 +1067,7 @@ class Home(QWidget):
         self.notification_badge.setText(str(count) if count < 100 else "99+")
         self.notification_badge.setVisible(count > 0)
         self.notification_button.set_status(
-            f"Mitteilungen öffnen: {count} ungelesen" if count else "Mitteilungen öffnen: Keine ungelesenen Meldungen")
+            tr("Mitteilungen öffnen: {0} ungelesen", count) if count else tr("Mitteilungen öffnen: Keine ungelesenen Meldungen"))
 
     def show_status_section(self, section):
         dialog = SettingsDialog(self, section)
@@ -1115,8 +1117,8 @@ class Home(QWidget):
             self.open_device(action)
             return
         if self.preview:
-            title = next((app.title for app in SHORTCUTS + GAMEMODES if app.action == action), "Installation")
-            self.set_feedback(f"Vorschau: „{title}“ gewählt. Es wird keine App gestartet.")
+            title = next((app.title for app in SHORTCUTS + GAMEMODES if app.action == action), tr("Installation"))
+            self.set_feedback(tr("Vorschau: „{0}“ gewählt. Es wird keine App gestartet.", title))
             return False
         command = self.command_for(action)
         return self.start_application(command, action)
@@ -1127,7 +1129,7 @@ class Home(QWidget):
     def start_application(self, command, action):
         command = application_command(command, action)
         if not shutil.which(command[0]):
-            self.set_feedback("Diese Anwendung fehlt. Bitte die Vereinsadministration kontaktieren.")
+            self.set_feedback(tr("Diese Anwendung fehlt. Bitte die Vereinsadministration kontaktieren."))
             return False
         if action == "rocket" and any(p.property("action") == "rocket" for p in self.processes):
             return True
@@ -1147,7 +1149,7 @@ class Home(QWidget):
         return True
 
     def app_failed(self, process, error):
-        self.set_feedback("Die Anwendung konnte nicht gestartet werden.")
+        self.set_feedback(tr("Die Anwendung konnte nicht gestartet werden."))
         # FailedToStart does not emit finished; stale Rocket entries prevented
         # retries forever and every failed click retained another QObject.
         if error == QProcess.ProcessError.FailedToStart:
@@ -1160,7 +1162,7 @@ class Home(QWidget):
         self.feedback.setText(text)
         self.feedback.hide()
         if text:
-            self.notifications.add("Mitteilung", text)
+            self.notifications.add(tr("Mitteilung"), text)
         if self.music_dialog:
             self.music_dialog.set_message(text)
 
@@ -1228,7 +1230,7 @@ class Home(QWidget):
         if code != 0 or status == QProcess.ExitStatus.CrashExit:
             detail = bytes(process.readAllStandardError()).decode(errors="replace").strip()
             self.set_feedback(detail if process.property("action") == "rocket" and detail else
-                              "Die App wurde mit einem Fehler beendet. Bitte erneut versuchen.")
+                              tr("Die App wurde mit einem Fehler beendet. Bitte erneut versuchen."))
         if process in self.processes:
             self.processes.remove(process)
         process.deleteLater()
@@ -1241,25 +1243,25 @@ class Home(QWidget):
     def power(self, action):
         if action not in ("reboot", "poweroff"):
             raise ValueError("Unsupported power action")
-        title = "Neu starten?" if action == "reboot" else "Ausschalten?"
-        body = "Die Musik wird beendet. Bitte offene Dateien vorher speichern."
+        title = tr("Neu starten?") if action == "reboot" else tr("Ausschalten?")
+        body = tr("Die Musik wird beendet. Bitte offene Dateien vorher speichern.")
         dialog = QMessageBox(QMessageBox.Icon.Question, title, body, parent=self)
-        confirm = dialog.addButton("Neu starten" if action == "reboot" else "Ausschalten",
+        confirm = dialog.addButton(tr("Neu starten") if action == "reboot" else tr("Ausschalten"),
                                    QMessageBox.ButtonRole.AcceptRole)
-        cancel = dialog.addButton("Abbrechen", QMessageBox.ButtonRole.RejectRole)
+        cancel = dialog.addButton(tr("Abbrechen"), QMessageBox.ButtonRole.RejectRole)
         dialog.setDefaultButton(cancel)
         dialog.exec()
         if dialog.clickedButton() != confirm:
             return
         self.last_action = action
         if self.preview:
-            self.set_feedback(f"Vorschau: {title} bestätigt. Dieser Rechner bleibt unverändert.")
+            self.set_feedback(tr("Vorschau: {0} bestätigt. Dieser Rechner bleibt unverändert.", title))
             return
         process = QProcess(self)
         self.processes.append(process)
         process.finished.connect(lambda code, status: self.set_feedback(
-            "Aktion läuft …" if code == 0 else "Aktion nicht möglich. Bitte laufende Updates prüfen."))
-        process.errorOccurred.connect(lambda _: self.set_feedback("Aktion konnte nicht ausgeführt werden."))
+            tr("Aktion läuft …") if code == 0 else tr("Aktion nicht möglich. Bitte laufende Updates prüfen.")))
+        process.errorOccurred.connect(lambda _: self.set_feedback(tr("Aktion konnte nicht ausgeführt werden.")))
         process.start("systemctl", [action])
 
     def reveal(self):
@@ -1359,9 +1361,11 @@ def main():
     parser.add_argument("--size", default="1280x800")
     args = parser.parse_args()
     app = QApplication(sys.argv[:1])
-    QLocale.setDefault(QLocale("de_DE"))
+    language = i18n.language()
+    QLocale.setDefault(QLocale("de_DE" if language == "de" else "en_GB"))
     translator = QTranslator()
-    if translator.load("qtbase_de", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
+    if language != "en" and translator.load(
+            f"qtbase_{language}", QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)):
         app.installTranslator(translator)
     app.setApplicationName("saar-home")
     app.setDesktopFileName("de.saarfighters.Home")

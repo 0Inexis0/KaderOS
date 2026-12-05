@@ -3,6 +3,7 @@ import asyncio
 import json
 import re
 import uuid
+from i18n import tr
 
 
 PREFIX = "saar_fighters_combined_"
@@ -42,12 +43,12 @@ class AudioRouter:
 
     async def set_output_volume(self, name, value):
         if type(value) is not int or not 0 <= value <= 100:
-            raise ValueError("Lautstärke muss zwischen 0 und 100 liegen.")
+            raise ValueError(tr("Lautstärke muss zwischen 0 und 100 liegen."))
         sinks, _ = await self.state()
         if not any(s["name"] == name and not combined(s) for s in sinks):
-            raise ValueError("Dieser Audioausgang ist nicht mehr verfügbar.")
+            raise ValueError(tr("Dieser Audioausgang ist nicht mehr verfügbar."))
         await self.pactl("set-sink-volume", name, f"{value}%")
-        return {"message": "Lautsprecherlautstärke übernommen."}
+        return {"message": tr("Lautsprecherlautstärke übernommen.")}
 
     async def auto_bluetooth(self, enabled=True):
         sinks, _ = await self.state()
@@ -69,17 +70,17 @@ class AudioRouter:
     async def select(self, ids, preserve_control=False):
         if (not isinstance(ids, list) or not ids or len(ids) > 64
                 or any(not isinstance(value, str) or not value for value in ids)):
-            raise ValueError("Bitte mindestens einen Audioausgang auswählen.")
+            raise ValueError(tr("Bitte mindestens einen Audioausgang auswählen."))
         ids = list(dict.fromkeys(ids))
         sinks, default = await self.state()
         available = {str(s["index"]): s for s in sinks if not combined(s)}
         if any(value not in available for value in ids):
-            raise ValueError("Ein ausgewählter Audioausgang ist nicht mehr verfügbar. Bitte erneut laden.")
+            raise ValueError(tr("Ein ausgewählter Audioausgang ist nicht mehr verfügbar. Bitte erneut laden."))
         selected = [available[value] for value in ids]
         names = [s["name"] for s in selected]
         # Module arguments have their own parser even without a shell.
         if len(names) > 1 and any(not re.fullmatch(r"[A-Za-z0-9_.-]+", name) for name in names):
-            raise ValueError("Diese Audioausgänge lassen sich nicht gemeinsam verwenden.")
+            raise ValueError(tr("Diese Audioausgänge lassen sich nicht gemeinsam verwenden."))
         owned = [s for s in sinks if combined(s)]
         current = next((s for s in sinks if s["name"] == default), None)
         same = current and combined(current) and set(current["properties"][MEMBERS].split(",")) == set(names)
@@ -150,10 +151,10 @@ class AudioRouter:
             if sink["name"] != target and sink.get("owner_module") is not None:
                 if not await self.try_command("unload-module", str(sink["owner_module"])):
                     cleanup_failed = True
-        message = (f"{len(names)} Audioausgänge werden gemeinsam verwendet." if len(names) > 1
-                   else "Audioausgang übernommen.")
+        message = (tr("{0} Audioausgänge werden gemeinsam verwendet.", len(names)) if len(names) > 1
+                   else tr("Audioausgang übernommen."))
         if cleanup_failed:
-            message += " Eine alte Audiogruppe konnte noch nicht entfernt werden. Bitte erneut übernehmen."
+            message += tr(" Eine alte Audiogruppe konnte noch nicht entfernt werden. Bitte erneut übernehmen.")
         return {"message": message}
 
     async def try_command(self, *args):

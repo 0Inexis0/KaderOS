@@ -3,6 +3,7 @@ import asyncio
 import math
 from dbus_next import Message, MessageType, Variant
 from dbus_next.aio import MessageBus
+from i18n import tr
 
 PLAYER = "org.mpris.MediaPlayer2.Player"
 PATH = "/org/mpris/MediaPlayer2"
@@ -19,7 +20,7 @@ async def call(bus, destination, path, interface, member, signature="", body=Non
         destination=destination, path=path, interface=interface, member=member,
         signature=signature, body=body or [])), 3)
     if reply.message_type == MessageType.ERROR:
-        raise ValueError("Musiksteuerung nicht erreichbar. Bitte den Player erneut öffnen.")
+        raise ValueError(tr("Musiksteuerung nicht erreichbar. Bitte den Player erneut öffnen."))
     return reply.body
 
 
@@ -67,7 +68,7 @@ def choose_player(players):
 
 async def media_request(target=None, action="playpause", **args):
     if action not in ACTIONS:
-        raise ValueError("Diese Medienaktion ist nicht verfügbar.")
+        raise ValueError(tr("Diese Medienaktion ist nicht verfügbar."))
     bus = await asyncio.wait_for(MessageBus().connect(), 3)
     try:
         names = (await call(bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
@@ -81,15 +82,15 @@ async def media_request(target=None, action="playpause", **args):
 
         if target is not None:
             if target not in names:
-                raise ValueError("Der Player wurde geschlossen. Bitte Musik oder ein Video öffnen.")
+                raise ValueError(tr("Der Player wurde geschlossen. Bitte Musik oder ein Video öffnen."))
             state = await inspect(target)
             capability = "available" if action == "playpause" else "can_" + action
             if not state[capability]:
-                raise ValueError("Dieser Player lässt sich gerade nicht steuern.")
+                raise ValueError(tr("Dieser Player lässt sich gerade nicht steuern."))
             if action == "seek":
                 position = number(args.get("position"), -1)
                 if args.get("track_id") != state["track_id"] or not 0 <= position <= state["duration"]:
-                    raise ValueError("Der Titel hat gewechselt. Bitte die Wiedergabeposition erneut wählen.")
+                    raise ValueError(tr("Der Titel hat gewechselt. Bitte die Wiedergabeposition erneut wählen."))
                 await call(bus, target, PATH, PLAYER, "SetPosition", "ox",
                            [state["track_id"], int(position * 1_000_000)])
                 return {}
@@ -97,15 +98,15 @@ async def media_request(target=None, action="playpause", **args):
                 value = args.get("value")
                 if action == "volume":
                     if not 0 <= number(value, -1) <= 100:
-                        raise ValueError("Die Lautstärke muss zwischen 0 und 100 liegen.")
+                        raise ValueError(tr("Die Lautstärke muss zwischen 0 und 100 liegen."))
                     prop, variant = "Volume", Variant("d", float(value) / 100)
                 elif action == "shuffle":
                     if not isinstance(value, bool):
-                        raise ValueError("Ungültige Zufallswiedergabe.")
+                        raise ValueError(tr("Ungültige Zufallswiedergabe."))
                     prop, variant = "Shuffle", Variant("b", value)
                 else:
                     if value not in ("None", "Track", "Playlist"):
-                        raise ValueError("Ungültiger Wiederholungsmodus.")
+                        raise ValueError(tr("Ungültiger Wiederholungsmodus."))
                     prop, variant = "LoopStatus", Variant("s", value)
                 await call(bus, target, PATH, "org.freedesktop.DBus.Properties", "Set", "ssv",
                            [PLAYER, prop, variant])

@@ -9,6 +9,7 @@ from PySide6.QtCore import QObject, QProcess, QTimer, Qt
 from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QWidget
 from rocket import game_active
+from i18n import tr
 
 
 class Slideshow(QWidget):
@@ -68,7 +69,7 @@ class Slideshow(QWidget):
         if self.current is not None:
             slide = self.slides[self.current]
             painter.drawText(24, self.height() - 38, slide["credit"])
-        painter.drawText(24, self.height() - 16, "Maus bewegen oder eine Taste drücken, um zurückzukehren")
+        painter.drawText(24, self.height() - 16, tr("Maus bewegen oder eine Taste drücken, um zurückzukehren"))
         painter.end()
 
     def mouseMoveEvent(self, event):

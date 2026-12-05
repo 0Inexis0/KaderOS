@@ -8,6 +8,7 @@ import time
 from PySide6.QtCore import QByteArray, QBuffer, QIODevice, QObject, QSize, Qt, QTimer, QUrl, QUrlQuery, Signal
 from PySide6.QtGui import QImageReader, QPixmap
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
+from i18n import tr
 
 REQUEST_TIMEOUT_MS = 10000
 
@@ -144,9 +145,9 @@ def parse_lrc(text):
 
 def lyrics_result(payload):
     if not isinstance(payload, dict):
-        return {"status": "error", "message": "Lyrics konnten nicht geladen werden."}
+        return {"status": "error", "message": tr("Lyrics konnten nicht geladen werden.")}
     if payload.get("instrumental") is True:
-        return {"status": "empty", "message": "Instrumental · Dieser Titel hat keinen Gesang."}
+        return {"status": "empty", "message": tr("Instrumental · Dieser Titel hat keinen Gesang.")}
     timed = parse_lrc(payload.get("syncedLyrics"))
     plain = payload.get("plainLyrics")
     if timed:
@@ -154,7 +155,7 @@ def lyrics_result(payload):
     if isinstance(plain, str) and plain.strip():
         return {"status": "ready", "lines": [(None, line.strip()) for line in plain[:100000].splitlines()[:1500]
                                                 if line.strip()], "synced": False}
-    return {"status": "empty", "message": "Für diesen Titel sind noch keine Lyrics verfügbar."}
+    return {"status": "empty", "message": tr("Für diesen Titel sind noch keine Lyrics verfügbar.")}
 
 
 class LyricsLoader(RemoteContent):
@@ -177,15 +178,15 @@ class LyricsLoader(RemoteContent):
             return
         if state.get("lyrics"):
             result = lyrics_result({"syncedLyrics": state["lyrics"], "plainLyrics": state["lyrics"]})
-            self.changed.emit(dict(result, source="Vom Player"))
+            self.changed.emit(dict(result, source=tr("Vom Player")))
             return
         if self.preview:
-            self.changed.emit({"status": "empty", "message": "Vorschau · Lyrics erscheinen hier beim Abspielen eines Titels."})
+            self.changed.emit({"status": "empty", "message": tr("Vorschau · Lyrics erscheinen hier beim Abspielen eines Titels.")})
             return
         if not state.get("player") or not state.get("title") or not state.get("artist"):
-            self.changed.emit({"status": "empty", "message": "Lyrics erscheinen, sobald Titel und Interpret verfügbar sind."})
+            self.changed.emit({"status": "empty", "message": tr("Lyrics erscheinen, sobald Titel und Interpret verfügbar sind.")})
             return
-        self.changed.emit({"status": "loading", "message": "Lyrics werden geladen …"})
+        self.changed.emit({"status": "loading", "message": tr("Lyrics werden geladen …")})
         query = QUrlQuery()
         query.addQueryItem("track_name", state["title"])
         query.addQueryItem("artist_name", state["artist"])
@@ -199,14 +200,14 @@ class LyricsLoader(RemoteContent):
 
     def received(self, data, status):
         if status == 404:
-            result = {"status": "empty", "message": "Für diesen Titel sind noch keine Lyrics verfügbar."}
+            result = {"status": "empty", "message": tr("Für diesen Titel sind noch keine Lyrics verfügbar.")}
         elif not data:
-            result = {"status": "error", "message": "Lyrics gerade nicht erreichbar. Bitte die Internetverbindung prüfen."}
+            result = {"status": "error", "message": tr("Lyrics gerade nicht erreichbar. Bitte die Internetverbindung prüfen.")}
         else:
             try:
                 result = lyrics_result(json.loads(data))
             except (ValueError, UnicodeError):
-                result = {"status": "error", "message": "Lyrics konnten nicht geladen werden."}
+                result = {"status": "error", "message": tr("Lyrics konnten nicht geladen werden.")}
         result["source"] = "LRCLIB"
         if result["status"] != "error":
             remember(self.cache, self.key, result, 24)
