@@ -1,15 +1,24 @@
 name: Release
 # Runs when a release is published on GitHub or a version tag is pushed.
-# Adds the install instructions and setup-arch.sh to the release.
+# Adds the install instructions, setup-arch.sh and the ISO to the release.
+# "Run workflow" by hand makes a test ISO that is kept for a few days as a
+# workflow artifact and never touches a release.
 on:
   release:
     types: [published]
   push:
     tags: ['v*.*.*']
+  workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  # A release published together with its new tag starts two runs; the second
+  # waits and then finds the ISO already attached.
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 jobs:
   release:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -20,7 +29,14 @@ jobs:
           cat > install.md <<NOTES
 
           <!-- kaderos-install -->
-          ## Install / Installation
+          ## Install
+
+          **New computer:** download the ISO and write it to a USB stick (for example with balenaEtcher, Rufus or Ventoy), then start the computer from the stick and choose *Install KaderOS*. GitHub only allows files up to 2 GB, so the ISO comes in parts. The easiest way to get it in one piece:
+
+          - Linux or macOS: download \`download-iso.sh\` below and run \`bash download-iso.sh\`
+          - Windows: download \`download-iso.ps1\` below, right-click it and choose *Run with PowerShell*
+
+          Both download all parts, join them and check the checksum. By hand: download every \`.partNN\` file and join them in order (\`cat kaderos-*.iso.part* > kaderos.iso\`, on Windows \`copy /b part01+part02+part03 kaderos.iso\`), then compare with \`SHA256SUMS\`. The ISO is attached about an hour after the release is published.
 
           **Existing Arch Linux** (no formatting, asks before changing anything):
 
@@ -28,9 +44,7 @@ jobs:
           curl -fsSL https://github.com/${GITHUB_REPOSITORY}/releases/latest/download/setup-arch.sh | sudo bash
           \`\`\`
 
-          **New computer:** download the ISO from the assets below (if attached for this version), write it to a USB stick and start the installer.
-
-          **Already installed:** open *Settings → Updates* and press *Start update*. Installed systems only install published releases.
+          **Already installed:** open *Settings → Updates* and press *Start update*. Installed systems only install published releases. Linux packages and apps are updated every time, even without a new release.
           NOTES
       - name: Publish release
         env:
@@ -45,3 +59,78 @@ jobs:
             gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
           fi
           gh release upload "$GITHUB_REF_NAME" system/setup-arch.sh --clobber
+
+  iso:
+    needs: release
+    # Also runs for a manual test build, where the release job is skipped.
+    if: always() && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Decide what to build
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+            echo "version=0.0.0-test" >> "$GITHUB_OUTPUT"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          if gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' | grep -q '^download-iso\.sh$'; then
+            echo "The ISO is already attached to $GITHUB_REF_NAME."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Free disk space
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell /usr/local/share/chromium
+          sudo docker image prune --all --force
+          df -h /
+      - name: Build the ISO in a fresh Arch Linux container
+        if: steps.plan.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          # The container is privileged because mkarchiso mounts the new root.
+          sudo docker run --rm --privileged \
+            -e KADEROS_CI=1 -e KADEROS_VERSION="$VERSION" \
+            -v "$GITHUB_WORKSPACE:/src:ro" -v /kaderos:/kaderos \
+            archlinux:latest bash -euo pipefail -c '
+              pacman -Syu --noconfirm --needed archiso flatpak python
+              bash /src/iso/build.sh /kaderos/build
+              chown -R '"$(id -u):$(id -g)"' /kaderos/build/out'
+          ls -la /kaderos/build/out
+      - name: Split the ISO into release parts
+        if: steps.plan.outputs.build == 'true'
+        run: |
+          out=/kaderos/build/out
+          python3 scripts/package-release.py "$out" --tag "$GITHUB_REF_NAME"
+          cp "$out/arch-packages.txt" "$out/github/kaderos-arch-packages.txt"
+          cp "$out/flatpak-packages.txt" "$out/github/kaderos-flatpak-packages.txt"
+          ls -la "$out/github"
+          cat "$out/github/SHA256SUMS"
+      - name: Attach the ISO to the release
+        if: steps.plan.outputs.build == 'true' && github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /kaderos/build/out/github
+          # The helpers go last: once download-iso.sh is there, the ISO is complete.
+          gh release upload "$GITHUB_REF_NAME" ./*.part* SHA256SUMS PARTS-SHA256SUMS \
+            kaderos-arch-packages.txt kaderos-flatpak-packages.txt --clobber
+          gh release upload "$GITHUB_REF_NAME" download-iso.ps1 download-iso.sh --clobber
+      - name: Keep the test ISO for three days
+        if: steps.plan.outputs.build == 'true' && github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaderos-test-iso
+          path: /kaderos/build/out/*.iso
+          retention-days: 3
+          compression-level: 0

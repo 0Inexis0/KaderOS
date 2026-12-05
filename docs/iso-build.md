@@ -4,7 +4,28 @@ The build uses the official [Archiso profile](https://gitlab.archlinux.org/archl
 as the base for BIOS and UEFI boot. Packages are installed fresh. The disk and
 user profiles of a development VM are **not** the source of the ISO file system.
 
-Last fully validated build: [0.2.0](history/iso-validation-0.2.0.md).
+Last fully validated build: [0.2.0](history/iso-validation-0.2.0.md), still
+under the old name. ISOs built by the release pipeline are not yet validated
+the same way.
+
+## Release pipeline
+
+Publishing a release on GitHub builds the ISO automatically
+(`.github/workflows/release.yml`). A GitHub runner starts a fresh, privileged
+`archlinux` container, installs `archiso`, `flatpak` and `python` and runs
+`iso/build.sh` with `KADEROS_CI=1` and the release version. GitHub accepts files
+up to 2 GiB, so `scripts/package-release.py` splits the ISO into parts and writes
+`download-iso.sh` and `download-iso.ps1`, which join the parts and check the
+checksum. The parts, checksums, package lists and helpers are attached to the
+release about an hour after publishing. `download-iso.sh` is uploaded last; a
+release that has it has a complete ISO.
+
+*Actions → Release → Run workflow* makes a test ISO with version
+`0.0.0-test`. It is kept as a workflow artifact for three days and never
+touches a release.
+
+New installations from the ISO start with a neutral club profile
+(`/etc/saar-fighters/club.json` with `onboarding_pending`), in English.
 
 ## Build in a separate Arch VM
 
@@ -14,7 +35,7 @@ CPUs and at least 30 GB free space.
 
 ```bash
 pacman -Syu --needed archiso flatpak python
-bash iso/build.sh /root/kaderos-build
+KADEROS_VERSION=0.4.0 bash iso/build.sh /root/kaderos-build
 ```
 
 The target folder must be new; existing build folders are never overwritten.

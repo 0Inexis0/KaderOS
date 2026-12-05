@@ -16,7 +16,8 @@ checks["live_marker_removed"] = not P("/etc/saar-live").exists()
 checks["live_sudo_rule_removed"] = not P("/etc/sudoers.d/90-saar-live").exists()
 checks["installer_entry_removed"] = not P("/usr/local/libexec/saar-install").exists()
 checks["normal_initramfs"] = not P("/etc/mkinitcpio.conf.d/archiso.conf").exists()
-checks["german_locale"] = "de_DE.utf8" in command("locale", "-a").stdout
+checks["club_locale"] = P("/etc/locale.conf").read_text().strip() in ("LANG=en_GB.UTF-8", "LANG=de_DE.UTF-8")
+checks["neutral_club_profile"] = json.loads(P("/etc/saar-fighters/club.json").read_text()).get("onboarding_pending") is True
 checks["sddm_running"] = command("systemctl", "is-active", "sddm").returncode == 0
 checks["networkmanager_running"] = command("systemctl", "is-active", "NetworkManager").returncode == 0
 saar_uid = command("id", "-u", "saar").stdout.strip()
