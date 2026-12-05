@@ -1,6 +1,7 @@
 """Exercise the real file transaction in an isolated filesystem, never the host."""
 import importlib.util
 from pathlib import Path
+import json
 import shutil
 import tempfile
 import unittest
@@ -115,7 +116,8 @@ class CustomUpdateTests(unittest.TestCase):
         self.assertEqual(self.helper.read_text(), "old helper")
 
     def test_download_error_never_installs(self):
-        with patch.object(update, "fetch_checkout", side_effect=TimeoutError), \
+        with patch.object(update, "latest_release", return_value="v0.3.0"), \
+             patch.object(update, "fetch_checkout", side_effect=TimeoutError), \
              patch.object(update, "install_checkout") as install, \
              patch.object(update.os, "geteuid", return_value=0), \
              patch.object(update.sys, "argv", ["saar-update-custom.py"]):
@@ -124,14 +126,68 @@ class CustomUpdateTests(unittest.TestCase):
             install.assert_not_called()
 
     def test_check_mode_validates_without_installing(self):
-        def fetch(destination):
+        def fetch(destination, tag):
+            self.assertEqual(tag, "v0.3.0")
             shutil.copytree(self.checkout, destination)
             return "a" * 40
-        with patch.object(update, "fetch_checkout", side_effect=fetch), \
+        with patch.object(update, "latest_release", return_value="v0.3.0"), \
+             patch.object(update, "fetch_checkout", side_effect=fetch), \
              patch.object(update, "install_checkout") as install, \
              patch.object(update.sys, "argv", ["saar-update-custom.py", "--check"]):
             update.main()
             install.assert_not_called()
+
+
+    def test_no_release_keeps_interface_and_still_runs_hooks(self):
+        with patch.object(update, "latest_release", return_value=None), \
+             patch.object(update, "fetch_checkout") as fetch, \
+             patch.object(update, "install_checkout") as install, \
+             patch.object(update.subprocess, "run") as run, \
+             patch.object(update.os, "geteuid", return_value=0), \
+             patch.object(update.sys, "argv", ["saar-update-custom.py"]):
+            update.main()
+        fetch.assert_not_called()
+        install.assert_not_called()
+        self.assertEqual(run.call_count, 4)
+
+
+class ReleaseTests(unittest.TestCase):
+    def opener(self, payload=None, error=None):
+        import io
+        def open_(request, timeout):
+            self.assertEqual(request.full_url, update.LATEST_RELEASE)
+            if error:
+                raise error
+            return io.BytesIO(json.dumps(payload).encode())
+        return open_
+
+    def test_newest_release_is_used(self):
+        self.assertEqual(update.latest_release(self.opener({"tag_name": "v0.3.0"})), "v0.3.0")
+        self.assertEqual(update.latest_release(self.opener({"tag_name": "v1.10.2"})), "v1.10.2")
+
+    def test_old_release_is_never_a_downgrade(self):
+        self.assertIsNone(update.latest_release(self.opener({"tag_name": "v0.2.0"})))
+
+    def test_no_release_yet(self):
+        import urllib.error
+        missing = urllib.error.HTTPError(update.LATEST_RELEASE, 404, "Not Found", {}, None)
+        self.assertIsNone(update.latest_release(self.opener(error=missing)))
+
+    def test_bad_tags_are_rejected(self):
+        for tag in ("main", "v0.3", "v0.3.0; rm -rf /", "--upload-pack=x", None):
+            with self.assertRaisesRegex(RuntimeError, "Ungültige"):
+                update.latest_release(self.opener({"tag_name": tag}))
+
+    def test_offline_is_reported(self):
+        import urllib.error
+        with self.assertRaisesRegex(RuntimeError, "nicht erreichbar"):
+            update.latest_release(self.opener(error=urllib.error.URLError("offline")))
+
+    def test_rate_limit_is_reported(self):
+        import urllib.error
+        limited = urllib.error.HTTPError(update.LATEST_RELEASE, 403, "Forbidden", {}, None)
+        with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+            update.latest_release(self.opener(error=limited))
 
 
 if __name__ == "__main__":

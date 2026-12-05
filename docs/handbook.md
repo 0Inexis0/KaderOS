@@ -31,7 +31,7 @@ Ordner `build/releases/0.2.0/`; dieses Repository enthält den Quellcode.
 Im Terminal des vorgesehenen Vereinsrechners:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/0Inexis0/saar-fighters/main/system/setup-arch.sh | sudo bash
+curl -fsSL https://github.com/0Inexis0/KaderOS/releases/latest/download/setup-arch.sh | sudo bash
 ```
 
 Benötigt installiertes Arch Linux x86_64, Internet, `curl` und sudo-Rechte.
@@ -279,11 +279,13 @@ ein bootfähiges System ein.
   weder Backups noch die Prüfung von Arch-Meldungen bei größeren Änderungen.
 - Der Update-Knopf aktualisiert Pakete, Flatpaks und die eigene Oberfläche von
   dem öffentlichen Repository
-  [`0Inexis0/saar-fighters`](https://github.com/0Inexis0/saar-fighters),
-  Branch `main`. Auf dem Laptop sind kein Schlüssel und kein GitHub-Login nötig.
-  Entwicklung, Tests, ISO-Bauwerkzeuge und Downloads liegen gemeinsam in diesem
-  öffentlichen Repository. Änderungen auf `main` stehen direkt für Updates bereit.
-  Vor dem Zusammenführen von Änderungen den Workflow „Check launcher“ prüfen.
+  [`0Inexis0/KaderOS`](https://github.com/0Inexis0/KaderOS),
+  und zwar nur den neuesten veröffentlichten Release (ab v0.3.0). Auf dem Laptop
+  sind kein Schlüssel und kein GitHub-Login nötig. Änderungen auf `main` erreichen
+  installierte Rechner erst, wenn ein Release veröffentlicht wird: Tag `vX.Y.Z`
+  pushen, der Workflow „Release“ legt den Release mit Installationsbefehl an.
+  Gibt es keinen neuen Release, werden trotzdem Systempakete und Flatpaks
+  aktualisiert. Vor jedem Release den Workflow „Check launcher“ prüfen.
   Der Download wird auf vollständige Dateien und Syntax geprüft; das allgemeine
   Installationsskript wird dabei nicht erneut ausgeführt. Die vorherige Oberfläche
   bleibt unter `/var/lib/saar-fighters-update/previous` erhalten. Schlägt der
@@ -323,7 +325,7 @@ Siehe [docs/validation.md](validation.md) für den tatsächlich geprüften Stand
 
 ### Updates und Releases veröffentlichen
 
-Es gibt nur ein Repository: [`0Inexis0/saar-fighters`](https://github.com/0Inexis0/saar-fighters).
+Es gibt nur ein Repository: [`0Inexis0/KaderOS`](https://github.com/0Inexis0/KaderOS).
 Änderungen zuerst in einem Branch testen und erst nach erfolgreichem Workflow
 „Check launcher“ nach `main` übernehmen. Die Vereinsrechner beziehen ihre
 Updates direkt von `main`; ein Export-Repository und ein Deploy-Key sind nicht nötig.

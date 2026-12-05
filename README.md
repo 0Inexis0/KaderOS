@@ -6,11 +6,11 @@
 
 **Der einfache Vereinsdesktop auf Arch Linux.**
 
-[![Version](https://img.shields.io/badge/Version-0.2.0-a5a77a?style=flat-square)](https://github.com/0Inexis0/saar-fighters/releases/latest)
+[![Version](https://img.shields.io/badge/Version-0.2.0-a5a77a?style=flat-square)](https://github.com/0Inexis0/KaderOS/releases/latest)
 ![Arch Linux](https://img.shields.io/badge/Arch_Linux-x86__64-35372c?style=flat-square&logo=archlinux&logoColor=c3b48b)
 ![Sprache](https://img.shields.io/badge/Sprache-Deutsch-35372c?style=flat-square)
 
-[**ISO herunterladen**](https://github.com/0Inexis0/saar-fighters/releases/latest) · [Installation](docs/installation.md) · [Verein](https://www.saarfighters-as.de/)
+[**ISO herunterladen**](https://github.com/0Inexis0/KaderOS/releases/latest) · [Installation](docs/installation.md) · [Verein](https://www.saarfighters-as.de/)
 
 </div>
 
@@ -20,15 +20,15 @@ Die Kachel „Apps“ zeigt Rocket Launch, Spotify, Internet, YouTube, Dateien u
 
 ## Loslegen
 
-**Neuer Rechner:** Im [Release](https://github.com/0Inexis0/saar-fighters/releases/latest) das Download-Skript starten. Es lädt und verbindet die ISO-Teile automatisch. Die fertige ISO auf einen USB-Stick schreiben, starten und installieren – Spotify ist dabei, die Installation geht offline.
+**Neuer Rechner:** Im [Release](https://github.com/0Inexis0/KaderOS/releases/latest) das Download-Skript starten. Es lädt und verbindet die ISO-Teile automatisch. Die fertige ISO auf einen USB-Stick schreiben, starten und installieren – Spotify ist dabei, die Installation geht offline.
 
 **Arch bereits installiert:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/0Inexis0/saar-fighters/main/system/setup-arch.sh | sudo bash
+curl -fsSL https://github.com/0Inexis0/KaderOS/releases/latest/download/setup-arch.sh | sudo bash
 ```
 
-Der Einzeiler fragt vor Änderungen nach und formatiert keine Laufwerke. Das Wartungspasswort legst du selbst fest. Updates benötigen keinen GitHub-Login.
+Der Einzeiler fragt vor Änderungen nach und formatiert keine Laufwerke. Das Wartungspasswort legst du selbst fest. Updates benötigen keinen GitHub-Login. Installierte Rechner beziehen ausschließlich veröffentlichte Releases; Systempakete werden bei jedem Update aktualisiert, auch ohne neuen Release.
 
 **SSH-Fernwartung:** Systemupdates aktivieren einen Zugang im lokalen IPv4-Netz
 auf Port 2222, ausschließlich mit dem hinterlegten SSH-Schlüssel des Betreibers.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the fixed club repository without running its installation scripts.
+"""Install the latest KaderOS release without running its installation scripts.
 
 The entry point is root-only. Functions accept a filesystem root for isolated
 transaction tests; the command line never accepts paths, repositories or refs.
@@ -14,10 +14,16 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 import xml.etree.ElementTree as ET
 
-REPOSITORY = "https://github.com/0Inexis0/saar-fighters.git"
-BRANCH = "main"
+REPOSITORY = "https://github.com/0Inexis0/KaderOS.git"
+LATEST_RELEASE = "https://api.github.com/repos/0Inexis0/KaderOS/releases/latest"
+# Installed systems follow published releases, never the development branch.
+# Older releases predate this updater and would be a downgrade.
+MINIMUM_RELEASE = (0, 3, 0)
+RELEASE_TAG = re.compile(r"v(\d{1,4})\.(\d{1,4})\.(\d{1,4})")
 # Only these project-owned integration files are replaced. No account, boot,
 # partition, network, authentication or desktop-preference setup is rerun.
 INTEGRATIONS = (
@@ -69,14 +75,39 @@ def report(message):
     print(message, flush=True)
 
 
-def fetch_checkout(destination):
+def latest_release(opener=urllib.request.urlopen):
+    """Return the newest installable release tag, or None if there is none yet."""
+    request = urllib.request.Request(LATEST_RELEASE, headers={
+        "Accept": "application/vnd.github+json", "User-Agent": "KaderOS-Updater"})
+    try:
+        with opener(request, timeout=30) as response:
+            data = json.loads(response.read(1_000_000))
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return None
+        raise RuntimeError("Release-Abfrage bei GitHub fehlgeschlagen "
+                           f"(HTTP {error.code}). Die eigene Oberfläche wurde nicht verändert.") from error
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        raise RuntimeError("GitHub ist nicht erreichbar. Internetverbindung prüfen; "
+                           "die eigene Oberfläche wurde nicht verändert.") from error
+    tag = data.get("tag_name") if isinstance(data, dict) else None
+    match = RELEASE_TAG.fullmatch(tag or "")
+    if not match:
+        raise RuntimeError("Ungültige Release-Version bei GitHub")
+    if tuple(map(int, match.groups())) < MINIMUM_RELEASE:
+        return None
+    return tag
+
+
+def fetch_checkout(destination, tag):
     # Ignore inherited git config and disable interactive authentication/hooks.
     env = {"PATH": "/usr/bin:/bin", "HOME": str(destination.parent),
            "LANG": "C.UTF-8", "GIT_CONFIG_NOSYSTEM": "1",
            "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_TERMINAL_PROMPT": "0"}
     try:
-        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "clone", "--depth=1",
-                        "--single-branch", "--branch", BRANCH, "--", REPOSITORY,
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "advice.detachedHead=false",
+                        "clone", "--depth=1",
+                        "--single-branch", "--branch", tag, "--", REPOSITORY,
                         str(destination)], env=env, check=True, timeout=180)
     except subprocess.CalledProcessError as error:
         raise RuntimeError("GitHub-Download nicht möglich. Internetverbindung und "
@@ -210,20 +241,27 @@ def main():
     check_only = sys.argv[1:] == ["--check"]
     if not check_only and os.geteuid() != 0:
         raise SystemExit("Administratorfreigabe erforderlich.")
-    report("Saar-Fighters: GitHub/main wird heruntergeladen …")
-    with tempfile.TemporaryDirectory(prefix="saar-github-") as temporary:
-        checkout = Path(temporary) / "source"
-        revision = fetch_checkout(checkout)
-        report(f"Saar-Fighters: Version {revision[:12]} wird geprüft …")
-        validate_checkout(checkout)
+    report("Neueste Version wird bei GitHub gesucht …")
+    tag = latest_release()
+    if tag is None:
+        report("Kein neuer Release verfügbar. Die Oberfläche bleibt unverändert.")
         if check_only:
-            report("Prüfung erfolgreich. Es wurde nichts installiert.")
             return
-        installed = install_checkout(checkout, revision)
-    if installed:
-        report(f"Saar-Fighters {revision[:12]} installiert. Oberfläche und Taskleiste werden beim Neustart aktiviert.")
     else:
-        report(f"Saar-Fighters {revision[:12]} ist bereits aktuell.")
+        with tempfile.TemporaryDirectory(prefix="saar-github-") as temporary:
+            checkout = Path(temporary) / "source"
+            report(f"Release {tag} wird heruntergeladen …")
+            revision = fetch_checkout(checkout, tag)
+            report(f"Release {tag} ({revision[:12]}) wird geprüft …")
+            validate_checkout(checkout)
+            if check_only:
+                report("Prüfung erfolgreich. Es wurde nichts installiert.")
+                return
+            installed = install_checkout(checkout, revision)
+        if installed:
+            report(f"Release {tag} installiert. Oberfläche und Taskleiste werden beim Neustart aktiviert.")
+        else:
+            report(f"Release {tag} ist bereits aktuell.")
     # Also usable independently of pacman when system package updates fail.
     subprocess.run(["/usr/bin/python", "-I", "/opt/saar-fighters/system/maintenance.py", "install"], check=True)
     subprocess.run(["/usr/bin/python", "-I", "/opt/saar-fighters/system/remove_tailscale.py"], check=True)

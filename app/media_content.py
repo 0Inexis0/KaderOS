@@ -37,7 +37,7 @@ class RemoteContent(QObject):
         request.setTransferTimeout(REQUEST_TIMEOUT_MS)
         request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
                              QNetworkRequest.RedirectPolicy.NoLessSafeRedirectPolicy)
-        request.setRawHeader(b"User-Agent", b"Saar-Fighters/0.2 (https://github.com/0Inexis0/saar-fighters)")
+        request.setRawHeader(b"User-Agent", b"KaderOS/0.3 (https://github.com/0Inexis0/KaderOS)")
         reply = self.network.get(request)
         self.reply = reply
         reply.setReadBufferSize(self.limit + 1)

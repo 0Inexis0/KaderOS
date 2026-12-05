@@ -17,7 +17,7 @@ out = args.directory / 'github'
 out.mkdir(exist_ok=True)
 name = iso.name
 sha = hashlib.file_digest(iso.open('rb'), 'sha256').hexdigest()
-base = f'https://github.com/0Inexis0/saar-fighters/releases/download/{args.tag}'
+base = f'https://github.com/0Inexis0/KaderOS/releases/download/{args.tag}'
 parts = []
 with iso.open('rb') as source:
     index = 1

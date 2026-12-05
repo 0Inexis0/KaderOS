@@ -38,8 +38,13 @@ export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
 pacman -Syu --needed --noconfirm git
 stage=$(mktemp -d /var/tmp/saar-setup.XXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
-git -c core.hooksPath=/dev/null clone --depth=1 --single-branch --branch main \
-    https://github.com/0Inexis0/saar-fighters.git "$stage/source"
+# Install the newest published release, never the development branch.
+release_url=$(curl -fsSL -o /dev/null -w '%{url_effective}' https://github.com/0Inexis0/KaderOS/releases/latest)
+tag=${release_url##*/}
+[[ $tag =~ ^v[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$ ]] || { echo 'Keine gültige KaderOS-Version gefunden.'; exit 1; }
+echo "KaderOS $tag wird installiert …"
+git -c core.hooksPath=/dev/null -c advice.detachedHead=false clone --depth=1 --single-branch --branch "$tag" \
+    https://github.com/0Inexis0/KaderOS.git "$stage/source"
 source_dir=$stage/source
 revision=$(git -C "$source_dir" rev-parse HEAD)
 packages=(plasma-desktop kscreen powerdevil power-profiles-daemon systemsettings plasma-nm plasma-pa bluedevil breeze-gtk sddm xorg-server

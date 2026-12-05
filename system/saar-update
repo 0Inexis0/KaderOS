@@ -12,7 +12,12 @@ fi
 exec 9>/run/saar-fighters-update.lock
 flock -n 9 || { echo "Ein anderes Vereins-Update läuft bereits."; exit 1; }
 echo "Eigene Oberfläche, Taskleiste und Designs werden aktualisiert …"
-/usr/bin/python /usr/local/libexec/saar-update-custom.py
+# Package updates still run if no release can be installed right now.
+interface_failed=0
+if ! /usr/bin/python /usr/local/libexec/saar-update-custom.py; then
+    interface_failed=1
+    echo "Die Oberfläche konnte nicht aktualisiert werden. Systempakete werden trotzdem aktualisiert …"
+fi
 echo "Wartungsoberfläche wird eingerichtet …"
 /usr/bin/python -I /opt/saar-fighters/system/maintenance.py install
 /usr/bin/python -I /opt/saar-fighters/system/remove_tailscale.py
@@ -27,4 +32,8 @@ echo "SSH-Fernwartung im lokalen Netz wird eingerichtet …"
 echo "Flatpak-Apps werden aktualisiert …"
 flatpak update --system --noninteractive
 date --iso-8601=seconds > /var/lib/saar-last-update
+if [[ $interface_failed == 1 ]]; then
+    echo "Systempakete aktualisiert. Die Oberfläche konnte nicht aktualisiert werden, bitte später erneut versuchen."
+    exit 1
+fi
 echo "Update erfolgreich abgeschlossen."
